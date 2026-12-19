@@ -487,3 +487,44 @@ RFC 3454 appendices A to D and sections 5.1 to 5.9, 7.1, 7.3 and 9; RFC 3629 1, 
 name begins with U+FEFF); RFC 7564 and RFC 8264; RFC 3723; RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22
 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
 
+## Read in the seventh pass (2026-12-19)
+
+RFC 8264 (PRECIS framework) and RFC 7564, read through `rfc_read`, `rfc_grep` and `rfc_outline`. `rfc_info`: RFC 8264 is
+PROPOSED STANDARD, current, 2017-10, obsoletes RFC 7564; RFC 7564 is PROPOSED STANDARD, OBSOLETE, obsoleted by RFC 8264,
+obsoletes RFC 3454. `rfc_errata` (status all): RFC 8264 one reported entry (eid 5478, section 9.12, "Control" should be
+General_Category Cc); RFC 7564 one reported entry (eid 4568, section 3, meaning of "preparation"); none verified.
+
+### Read
+
+- RFC 8264 lines 160 to 405 (sections 1, 2 and 3), section 5.1, lines 1150 to 1189 (section 7) and Appendix A. Not read: 4 (string
+  classes), 5.2, 5.3, 6, 8 to 14.
+- RFC 7564: only the `rfc_grep` hits for stringprep, RFC 3454, RFC 3722 and iSCSI, and its outline. Its body was not read. RFC 8264
+  Appendix A says it differs from RFC 7564 only in recommending toLowerCase() over toCaseFold(), clarifying "preparation" and
+  updating references, so reading RFC 8264 covers the current text.
+
+### Findings
+
+- PRECIS is a post-Stringprep framework for application protocols, restricted to Unicode (8264 1 paragraphs 1 and 4). It was
+  written because Stringprep was tied to Unicode 3.2 (8264 1 paragraph 3). It obsoletes RFC 3454, so RFC 3454 is not just
+  superseded by a better description: IDNA2008 has moved off Stringprep and the IETF now expects new work to use PRECIS.
+- No iSCSI PRECIS profile exists in the text read. The only iSCSI mention is in 8264 5.1 paragraph 2, listing iSCSI among
+  application protocols with their own string quirks that already have profiles. Neither RFC 8264 nor RFC 7564 says that the
+  RFC 3722 profile is replaced, and the grep for "3722" finds nothing in either. So RFC 7143 and RFC 3722 stay the iSCSI rules
+  (RFC 7143 is current and still cites RFC 3722). The PRECIS frameworks do not change what an iSCSI initiator checks on a name.
+- Useful framing for the open NFC/NFKC question: PRECIS splits "enforcement" (the authority applies all rules) from
+  "preparation" (a constrained client limits the repertoire and does not normalize), and says clients can not be trusted to
+  generate strings and servers do enforcement (8264 3 paragraphs 4 and 6). Mapping to iSCSI: the target is the authority and
+  the initiator is the client; an initiator that restricts itself to lowercase ASCII, digits, dash, dot and colon (the
+  RFC 3722 1 ASCII set) is in the "preparation" position. This is an analogy from PRECIS, not an iSCSI rule.
+- Order of operations (8264 7 paragraph 1): width mapping, additional mapping, case mapping, normalization, directionality, then
+  the behavioural rules. Rules may not be idempotent under form KC; an implementation SHOULD reapply them until stable and reject
+  if they do not stabilise after three further passes (7 paragraph 9). RFC 3454 2 paragraph 6 gives a different order (map,
+  normalize, prohibit, bidi); the two differ in where case mapping and the check for allowed characters sit. Neither is
+  prescribed for iSCSI beyond RFC 3722.
+
+### Still unread
+
+RFC 8264 4, 5.2, 5.3, 6, 8 to 14; RFC 7564 body; RFC 8265 and 8266 (PRECIS profiles, not cited by iSCSI); the RFC 3454 appendix
+tables; RFC 3723; RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22 to 13.26, 14, 15, A.1 to A.3;
+RFC 3721 2, B and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
+
