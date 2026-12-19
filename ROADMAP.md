@@ -30,15 +30,15 @@ returned the section; "sections to be read" means the row's detail must be check
 | [open] | `pdu.ahs`: additional header segments parsed with a size cap (M1) | RFC 7143 11.2.1.5, 11.2.2 to 11.2.2.4, 11.3.4, 11.3.5 | (to be written) |
 | [open] | `pdu.digest`: header and data digests with CRC-32C, verified before any field is trusted (M1) | RFC 7143 11.2.3, 13.1, A.4; blocked on D7 if `cryptokit` lacks CRC-32C | (to be written) |
 | [open] | `text.keys`: key=value text parsing, the negotiation functions for each key type, and a size cap (M1) | RFC 7143 6.1, 6.2, 6.2.1, 6.2.2, 13.2 to 13.21 | (to be written) |
-| [open] | `login.phases`: the security, operational and full-feature phase transitions and the transit and continue bits (M2) | RFC 7143 6.3 to 6.3.3, 11.12, 11.13 | (to be written) |
-| [open] | `login.negotiate`: negotiate the operational parameters the read path depends on, each with a default and a refusal rule (M2) | RFC 7143 6.2, 13.1, 13.2, 13.10 to 13.21 | (to be written) |
-| [open] | `auth.chap`: CHAP with MD5 per the iSCSI use of RFC 1994, secret never in `Debug` or logs (M2) | RFC 7143 12.1, 12.1.3; RFC 1994 4.1 | (to be written) |
+| [open] | `login.phases`: the security, operational and full-feature phase transitions and the transit and continue bits (M2) | RFC 7143 4.2.4, 6.3 to 6.3.3, 8.1.3, 11.12, 11.13 | (to be written) |
+| [open] | `login.negotiate`: negotiate the operational parameters the read path depends on, each with a default and a refusal rule (M2) | RFC 7143 6.2, 7.12, 13.1, 13.2, 13.10 to 13.21 | (to be written) |
+| [open] | `auth.chap`: CHAP with MD5 per the iSCSI use of RFC 1994, secret never in `Debug` or logs (M2) | RFC 7143 9.2.1, 12.1, 12.1.3; RFC 1994 2.3, 4.1 | (to be written) |
 | [open] | `disc.sendtargets`: discovery session and SendTargets reply parsing (M2) | RFC 7143 Appendix C, 13.3, 13.4, 13.8, 13.21, 11.10, 11.11; RFC 3721 3 | (to be written) |
 | [open] | `sess.cmdsn`: CmdSN, ExpCmdSN, MaxCmdSN and StatSN windowing and initiator task tags (M3) | RFC 7143 4.2.2.1, 4.2.2.2, 11.3.2, 11.3.3, 11.4.9 to 11.4.11, 11.17.3, 11.18 | (to be written) |
 | [open] | `sess.read`: issue a READ and reassemble Data-In PDUs by offset with a total-length cap (M3) | RFC 7143 4.2.5.1, 4.2.5.2, 4.2.5.3, 11.3, 11.4.5, 11.7, 13.12 to 13.14, 13.18, 13.19; `scsikit` (T10 absent) | (to be written) |
 | [open] | `sess.sense`: a SCSI response with check condition carries sense data to `scsikit` (M3) | RFC 7143 11.4.2, 11.4.3, 11.4.7; `scsikit` (T10 absent) | (to be written) |
-| [open] | `sess.logout`: logout and connection close handling, and async messages ignored safely (M3) | RFC 7143 11.9.1, 11.14, 11.15, 11.18 | (to be written) |
-| [open] | `hostile.sweep`: mutated and truncated PDUs cause errors and never a panic or an unbounded allocation (M3) | AGENTS.md invariant; RFC 7143 11.17 (Reject; 7.3 and 7.12 not read) | (to be written) |
+| [open] | `sess.logout`: logout and connection close handling, and async messages ignored safely (M3) | RFC 7143 4.2.6, 8.1.3, 11.9.1, 11.14, 11.15, 11.18 | (to be written) |
+| [open] | `hostile.sweep`: mutated and truncated PDUs cause errors and never a panic or an unbounded allocation (M3) | AGENTS.md invariant; RFC 7143 7.3, 7.7, 7.8, 7.9, 7.12, 11.17 | (to be written) |
 | [open] | `net.tcp3260`: a std TCP adapter on the iSCSI port with timeouts (M4) | IANA service-names `iscsi-target` 3260 (RFC 7143) | (to be written) |
 | [open] | `cli.bin`: `iscsikit-cli discover|inquire|read` with the CHAP secret from the environment, never from arguments (M4) | PLAN.md | (to be written) |
 | [open] | `disk.bytesource`: a LUN is a `diskkit::ByteSource` behind a feature, reads rounded out to whole blocks (M4) | `diskkit/src/source.rs` | (to be written) |

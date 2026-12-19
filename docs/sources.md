@@ -144,3 +144,242 @@ row can be parameterised or a separate CRC-32C row is added is for the owner und
 ## What was not done
 
 No connection to any host, no credentials, no download, no code and no `Cargo.toml`. No decision D1 to D8 was taken.
+
+## Read in the third pass (2026-12-19)
+
+Queried through the `primarysource` `rfc_*` tools; nothing was downloaded and nothing connected anywhere. Section numbers and
+paragraph marks are as `rfc_read` returned them. `rfc_errata` (status all) for RFC 7143 and RFC 2484: none (re-run this pass).
+`rfc_info` for RFC 2484: PROPOSED STANDARD, current, updates RFC 1570, RFC 1994 and RFC 2284, errata none.
+
+### Read
+
+| Document | Sections read in full | Rows they touch |
+|---|---|---|
+| RFC 7143 | 7.1.1 to 7.1.5 (7.1.4.1 to 7.1.4.4 included), 7.2 (7.2.1, 7.2.2), 7.3, 7.4 (7.4.1 to 7.4.3), 7.5 (7.5.1, 7.5.2), 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15 | `hostile.sweep`, `sess.logout`, `sess.cmdsn`, `sess.read`, `login.phases`, `login.negotiate`, `disc.sendtargets` |
+| RFC 7143 | 8 (intro), 8.1.1, 8.1.2, 8.1.3 (initiator connection diagram and table), 8.2.1, 8.2.2, 8.3.1 to 8.3.4. 8.1.4 (target connection diagram) and 8.2 diagram text were not read; the target side is not built | `login.phases`, `sess.logout` |
+| RFC 7143 | 9 (intro), 9.1, 9.2 (9.2 paragraphs 1 to 7), 9.2.1 (paragraphs 1 to 18) | `auth.chap`, `login.phases` |
+| RFC 7143 | 12.1.3 read again (paragraphs 1 to 19), 11.12.3 re-read | `auth.chap`, `login.phases` |
+| RFC 7143 | Appendix B (paragraphs 1 to 105), A.4 re-read | `login.phases`, `auth.chap`, `pdu.digest` |
+| RFC 2484 | whole document: 1, 2, 3, 4.1, 5 (sections 6 to 9 are acknowledgements and addresses) | `auth.chap` (no change; see below) |
+
+### Findings that change a row
+
+1. Reject in recovery (7.3). A target MUST NOT implicitly terminate an active task by a Reject; the task is concluded by a
+   Response PDU, so a Reject for a non-command PDU "only has diagnostic value" and a Response still follows (7.3 paragraphs 1
+   and 2). A Reject on a command PDU discards the command and the target sends nothing more for it (paragraph 1). The CmdSN of a
+   rejected non-immediate command MUST NOT be considered received, a gap is to be assumed, and "the initiator MUST plug the CmdSN
+   gap in order to continue to use the session", either by transmitting a command PDU with the same CmdSN or by aborting the task
+   (paragraph 3, which points at 7.11). Row `sess.cmdsn` and `hostile.sweep` need a Reject-of-a-command state in the initiator
+   model: the rejected CmdSN is a gap that must be closed before the window can be trusted.
+2. Negotiation failure (7.12). A failure is: no acceptable choice for a negotiated key, an unacceptable declared value, a Text
+   Request that timed out, or a Text Request answered with a Reject (paragraphs 2 to 5). During login any such failure MUST end
+   the Login Phase and the connection (paragraph 7, rule a). In the full feature phase the whole negotiation sequence, which
+   may be several Text Requests with one Initiator Task Tag, ends, and partial results MUST be discarded so the earlier agreed
+   values stay (paragraph 8, rule b). This settles 11.17.1 Note 3: a Reject with the deprecated reason 0x0b is a negotiation
+   failure, so in login it ends the connection. Row `login.negotiate` and `text.keys` need a "commit only on success" rule for
+   the Full Feature Phase and a "close on any failure" rule for login.
+3. What an ERL 0 initiator does (7.1.5, 7.1.4, 7.7, 7.8, 7.9, 7.13, 7.14, 7.15). ErrorRecoveryLevel 0 is "Session recovery class"
+   only; digest failure recovery (within-connection and within-command, SNACK and recovery R2T) is level 1 and connection
+   recovery is level 2 (7.1.5 paragraph 8). Implementations MUST support level 0 (7.1.5 paragraph 12); a party that attempts
+   recovery beyond the negotiated level "MAY fail" (paragraph 11); the lower of the two exchanged values is operational
+   (paragraph 4). Session recovery closes all TCP connections, terminates outstanding SCSI commands with an appropriate
+   service response and restarts the session on new connections (7.1.4.4 paragraph 2), and "very simple initiators and targets
+   MAY perform session recovery on all iSCSI errors" (7.1.4.4 paragraph 1). The consequences for the rows:
+   - Format error (7.7): illegal header field contents other than the Opcode, or inconsistent contents, and every
+     initiator-detected PDU construction error. The receiver MUST immediately terminate all transport connections in the
+     session and escalate to session recovery (7.7 paragraph 5). Examples given: NOP-In with a valid TTT but an invalid LUN,
+     NOP-In with a valid ITT and also a valid TTT, SCSI Response with CHECK CONDITION and DataSegmentLength 0 (7.7 paragraph 7).
+     This is the rule for `hostile.sweep` malformed PDUs. Section 7.10 says an implementation is not required to do an
+     exhaustive conformance check beyond what the RFC requires, so the row must list which checks are required rather than
+     claim a full check.
+   - Header digest error (7.8 paragraph 2): the receiver MUST either discard the header and all data up to a later PDU, or close
+     the connection; the length field may be corrupt, so a later PDU can only be found by other means such as a Sync and
+     Steering layer. This RFC reading does not describe such a layer in the sections read, so an ERL 0 initiator has only one
+     safe choice, to close the connection (an inference from the text, not a sentence in the RFC).
+   - Data digest error on the initiator (7.8 paragraphs 8 to 17): the PDU MUST be discarded. For a Data-In PDU the initiator
+     MUST do a) SNACK or b) abort the task and end the command with an error. For a response or unsolicited PDU it MUST do
+     a) SNACK, b) log out the connection for recovery, or c) log out to close the connection. At ERL 0 SNACK is outside the
+     negotiated level, so the options left are abort (b) and logout-to-close (c). A discarded unsolicited PDU still advanced
+     StatSN, so it is treated as a lost response, discarded whole including its header (7.8 paragraph 18).
+   - Sequence error (7.9): an out-of-order DataSN or an ExpDataSN that implies missing data, or a StatSN gap, implies a digest
+     error and MUST be handled as 7.8 says (7.9 paragraphs 1 to 3); duplicate R2TSN or DataSN MUST be discarded (paragraph 4).
+   - Protocol errors (7.13): all violations of PDU exchange sequences, "can only be addressed by fixing the implementations".
+   - Connection failure (7.14 paragraphs 2 to 6): the initiator MUST do connection recovery, a close-the-connection logout with
+     reissue, or session recovery; either side may escalate to session recovery and the other MUST give it precedence;
+     immediate commands are not recoverable across a connection failure. Session errors (7.15): reset or close all
+     transport connections, terminate every outstanding request with an appropriate response before a new session, and use
+     session reinstatement (6.3.5) if the same I_T nexus is meant.
+   - Retry (7.2.1): resend with the original ITT, attributes and CmdSN on the same connection, only to plug a CmdSN gap, never to
+     request retransmission. Whether a retry counts as ERL 0 behaviour is not stated in 7.2.1; the text lists "requests not
+     acknowledged for a long time" and the retry under within-connection recovery in 7.1.4.2 paragraph 2. Row `sess.cmdsn`
+     must therefore treat the retry as optional and the default as: abort the task or escalate to session recovery. This is an
+     open question for the owner, not decided here.
+   - ULP timeout (7.11 paragraph 2): if the initiator intends to continue the session it MUST abort the command, by a Task
+     Management Function Request or a close-the-connection logout. Task management is not in the PDU rows of `pdu.bhs` (11.5 and
+     11.6 are unread and not cited), so a read-only initiator that does not send it must escalate to logout or reset.
+   - Timers (7.5): Time2Wait and Time2Retain apply when a full feature connection is taken out of service (7.5.1 defaults to the
+     negotiated DefaultTime2Wait and DefaultTime2Retain, 7.5.2 to the values in the Logout Response or Async Message). Under
+     ERL 0 no reassignment is attempted, so they matter only for reinstatement timing.
+4. State diagrams (8.1.2, 8.1.3, 8.3). Initiator connection states: S1 FREE, S2 XPT_WAIT, S4 IN_LOGIN, S5 LOGGED_IN, S6 IN_LOGOUT,
+   S7 LOGOUT_REQUESTED, S8 CLEANUP_WAIT; S5, S6 and S7 are the Full Feature Phase (8.1.3 paragraph 8). There is no S3 on the
+   initiator (it is "Illegal", 8.1.1). Transition table, row to column (8.1.3 paragraph 11): S1 to S2 T1; S2 to S1 T2, to S4 T4;
+   S4 to S1 T7, to S5 T5; S5 to S1 T8, to S6 T9, to S7 T11, to S8 T15; S6 to S1 T13, to S5 none, to S6 T14, to S8 T17; S7 to
+   S1 T18, to S6 T10, to S7 T12, to S8 T16; S8 has no outgoing transition in the standard diagram (the cleanup diagram, 8.2,
+   takes over). Events: T5 is the final Login Response with Status-Class 0; T7 is a final Login Response with a non-zero
+   Status-Class, a login timeout, a transport disconnect or reset, an internal transport timeout, or a successful
+   "close the session" Logout Response on another connection, and in all of them the transport connection is closed (8.1.2
+   paragraphs 20 to 27); T9 and T10 start a Logout; T11 and T12 are an Async Message with AsyncEvent "Request Logout" (T14 is the
+   same event again); T13 is a successful Logout Response; T15 and T16 are a transport timeout, reset or disconnect, an Async
+   "Drop connection" for this CID, or an Async "Drop all connections"; T17 is a failed or timed-out Logout or any T15 event.
+   The text and tables govern, the diagrams only illustrate (8 paragraph 4). The ASCII diagram of 8.1.3 and the table agree
+   on the transitions listed above. Session states for an initiator: Q1 FREE, Q3 LOGGED_IN, Q4 FAILED; N1 (a connection reached
+   LOGGED_IN) takes Q1 to Q3, N3 (graceful close) takes Q3 to Q1, N5 (session failure) takes Q3 to Q4, N4 (continuation
+   succeeded) takes Q4 to Q3, N6 (session state timeout or reinstatement cleared it) takes Q4 to Q1 (8.3.1, 8.3.4). The
+   cleanup machine (8.2.1, 8.2.2) has R1 CLEANUP_WAIT, R2 IN_CLEANUP, R3 FREE and transitions M1 to M4; its diagram (L6925 to
+   L7030) was not read, only the descriptions. These tables are the natural source for the `login.phases` and `sess.logout`
+   state enums, and a test can assert that no undefined cell is reachable.
+5. CHAP rules (9.2, 9.2.1, 12.1.3). Rules that bind an initiator:
+   - 9.2 paragraph 4: an initiator that gets a response whose keys or values are not those of the step definition MUST abort
+     the connection. 9.2 paragraph 5 says a target answers with a Login reject, "Initiator Error" or "Missing Parameter" for
+     structural faults, and "Authentication Failure" for a wrong CHAP response. The reflection attack it names is a peer that
+     omits CHAP_R, reuses the target's challenge, and reflects the response.
+   - 9.2.1 paragraph 1: CHAP is mandatory to implement, including the target authentication option.
+   - 9.2.1 paragraph 2: implementations MUST support up to 128-bit random CHAP secrets, with a way to generate them and accept them
+     from an external source, and MUST NOT provide secret generation or expansion other than random generation.
+   - 9.2.1 paragraphs 3 and 4: where a secret has fewer than 96 random bits an administrative entity MUST enforce IPsec
+     encryption (9.3.2); secrets MUST be an integral number of bytes; a compliant implementation SHOULD NOT go on to send CHAP_R
+     unless it can verify that the secret is at least 96 bits or that IPsec protects the connection. `iscsikit` has no IPsec
+     (RFC 7146 is not built), so a secret of fewer than 96 bits, which in whole bytes means fewer than 12 octets, is to be
+     refused unless the owner decides otherwise. The RFC counts random bits, not bytes of a passphrase, so a byte count is
+     a floor and not proof of strength.
+   - 9.2.1 paragraph 5: a secret used for initiator authentication MUST NOT be configured for target authentication and
+     conversely; and "If the CHAP response received by one end ... is the same as the CHAP response that the receiving endpoint
+     would have generated for the same CHAP challenge, the response MUST be treated as an authentication failure and cause the
+     connection to close". This needs the initiator to compute what it would have answered to the challenge it received
+     and compare. Paragraph 10: originators MUST NOT reuse the challenge sent by the responder for the other direction, and
+     responders MUST check for this and close the TCP connection. Paragraph 5's example attack is the cross-connection
+     reflection of an initial challenge.
+   - 12.1.3 paragraphs 7 to 13: the target-authentication reply is `CHAP_N` and `CHAP_R`; if target authentication fails
+     the initiator MUST close the connection. Paragraph 15: N is text, A and I are numbers, C and R are binary values whose
+     binary length MUST NOT exceed 1024 bytes; paragraph 19: initiators MUST always offer algorithm 5.
+   - RFC 2484 does not change CHAP for iSCSI. It is a PPP LCP option (type 28, Internationalization: a four-octet MIBenum and
+     a language tag, default charset UTF-8 with MIBenum 106 and default tag `i-default`, 4.1) for the human-readable text of
+     LCP and authentication packets. It does not change the CHAP packet fields, the hash or the Challenge and Response
+     lengths in RFC 1994. RFC 7143 12.1.3 does not cite it. Row `auth.chap` keeps RFC 1994 4.1 as its only RFC 1994 anchor;
+     RFC 1994 sections 1 to 3 and 4.2 stay unread.
+   - Row `auth.chap` therefore gains: secret length floor, reflection check, no challenge reuse, no secret in `Debug`. The
+     mutual CHAP row stays a later milestone (PLAN.md), but the reflection rule applies the moment target authentication is
+     offered, so the first milestone must either not offer it or implement the check.
+6. Appendix B has no octets. Every example is a symbolic message flow (`I-> Login (CSG,NSG=0,1 T=1)` with `AuthMethod=...`,
+   `CHAP_A=<A1,A2>`, `CHAP_I=<I>`, `CHAP_C=<C>`, `CHAP_N=<N>`, `CHAP_R=<R>`, and `... iSCSI parameters`), with placeholder
+   values and no BHS bytes, no MD5 inputs and no digest, so it gives no test vector. It does give the stage sequence a
+   conformance test can use as a scenario: security CSG 0 to operational CSG 1 to full feature NSG 3 with T=1 on the last
+   exchange, CHAP initiator-only (paragraphs 83 to 95) and mutual (paragraphs 66 to 82), no security (paragraphs 96 to 98),
+   and the target choosing `AuthMethod=None` (paragraphs 99 to 105). Two examples do not agree with the stage-code text: the
+   initiator-only CHAP example shows `CSG,NSG=0,1 T=0` in its first request (paragraph 84) although 11.12.3 says the Next Stage
+   value is reserved unless T is 1, and the first Kerberos reply is written `Login` where the others write `Login-PR`
+   (the abbreviation `Login-PR` is used by the examples; its expansion was not looked up in this pass). Treat the appendix
+   as illustration, as 8 paragraph 4 treats diagrams, and test against 11.12 and 6.3.
+7. CRC-32C vectors, recorded again verbatim from A.4 (all hexadecimal; the CRC row is the digest in transmitted order):
+
+   | Input | CRC |
+   |---|---|
+   | 32 bytes, each `00` | `aa 36 91 8a` |
+   | 32 bytes, each `ff` | `43 ab a8 62` |
+   | 32 bytes `00 01 02 ... 1d 1e 1f` | `4e 79 dd 46` |
+   | 32 bytes `1f 1e 1d ... 02 01 00` | `5c db 3f 11` |
+   | 48-byte iSCSI SCSI Read (10) Command PDU, below | `56 3a 96 d9` |
+
+   The Read (10) PDU, as printed (offset: four bytes per row):
+
+   ```
+    0: 01 c0 00 00
+    4: 00 00 00 00
+    8: 00 00 00 00
+   12: 00 00 00 00
+   16: 14 00 00 00
+   20: 00 00 04 00
+   24: 00 00 00 14
+   28: 00 00 00 18
+   32: 28 00 00 00
+   36: 00 00 00 00
+   40: 02 00 00 00
+   44: 00 00 00 00
+   ```
+
+   Nothing else in A.4 is a vector, and A.4 does not say that this PDU has no digest, no AHS or no data segment beyond what
+   the header bytes themselves show (the 48 bytes are the header); do not read more into it. The vector for the PDU
+   is a header digest over the 48 header bytes, consistent with 11.2.3 as summarised in the CRC-32C section above. The
+   residue `0x1c2d19ed` in 13.1 is not a vector and is not mapped as a digest word. A.4 prints no polynomial in reflected
+   form and no intermediate values.
+
+### Still unread
+
+- RFC 7143 8.1.4 (target connection diagram), the 8.2 diagram art and its transition table drawing; 6.4 (negotiation outside
+  login, only relevant to Text-based renegotiation); 7.2 is read but Appendix D (the algorithmic form of recovery) is not;
+  4.2.1, 4.2.3, 4.2.4, 4.2.6, 4.2.7 and the rest of 4.x not cited by a row; 9.2.2 (SRP), 9.3 (IPsec), 9.4, 9.5; 10 (notes to
+  implementers); 11.5, 11.6, 11.8, 11.16 (task management, R2T, SNACK: not cited by any row and outside a read-only ERL 0
+  initiator, unless the abort of a command is added); 13.22 to 13.26; 14, 15; Appendix A.1 to A.3 (the read example and the
+  R2TSN/DataSN examples; A.1 would give a PDU sequence with symbolic fields, not a trace) and Appendices D and E.
+- RFC 1994 sections 1 to 3, 4.2 and its security considerations; RFC 3721 sections 1, 2 and the appendices.
+- T10 SAM, SPC and SBC remain absent, so no CDB, sense or INQUIRY layout was read or guessed. Decision D8 stays open.
+- No decision D1 to D8 was taken. CRC-32C placement in `cryptokit` (D7) stays open and no other repository was edited.
+
+## Read in the fourth pass (2026-12-19)
+
+Four read-only subagents covered the leftover "Not read" items and the section above was reviewed. Their reports are model
+output; only what was re-read through `rfc_read` by the session itself is recorded here as read. Errata: none (as of
+2026-10-29) for every section named.
+
+### The third-pass section above, checked
+
+Re-read through `rfc_read` and found to match: 7.1.5 (paragraphs 4, 8, 11, 12, 13), 7.2.1, 7.3, 7.7, 7.8, 7.11, 7.12, 8.1.3
+(state list and the transition table, row for row), 9.2.1 (paragraphs 1 to 18), 12.1.3, A.4, and the Appendix B stage codes
+(the request at paragraph 84 is `CSG,NSG=0,1 T=0`; `Login-PR` appears for the target's first reply in the CHAP, mutual and
+target-choice examples). Not re-read by the session: 7.1.1 to 7.1.4, 7.4 to 7.6, 7.9, 7.10, 7.13 to 7.15, 8.1.2, 8.2, 8.3,
+9 (intro), 9.2 paragraphs 1 to 7, and the Appendix B paragraph ranges quoted for each example; treat those as unverified
+until a build step needs them.
+
+### Read (session, this pass)
+
+| Document | Sections read | Rows they touch |
+|---|---|---|
+| RFC 7143 | 4.2.4 (paragraphs 1 to 10), 4.2.6 (paragraphs 1 to 3), 4.2.7.1 (paragraphs 1 to 18), 11.8 with 11.8.1 to 11.8.5 | `login.phases`, `sess.logout`, `text.keys`, `hostile.sweep` |
+| RFC 1994 | 2.3 (paragraphs 1 to 6) | `auth.chap` |
+
+Facts, from the text just read:
+
+- Login framing (4.2.4 paragraphs 9 and 10): before the full feature phase only Login Request and Login Response are allowed;
+  the Login Phase MUST immediately follow TCP connection establishment and MUST NOT recur on the same connection; an
+  initiator that receives any PDU other than a Login Response during login MUST immediately terminate the connection.
+- The first Login Request must carry both InitiatorName and TargetName, except that a Discovery session may omit TargetName
+  (4.2.7.1 paragraph 3). Names up to 223 bytes MUST be accepted (4.2.7.1 paragraph 2); uppercase is prohibited and the
+  stringprep profile of RFC 3722 is to be used to prepare names (4.2.7.1 paragraph 14; RFC 3722 is not read). A target name
+  is not tied to hardware (paragraph 17).
+- Termination (4.2.6): a graceful TCP shutdown SHOULD only be initiated outside the full feature phase; a target MAY drop a
+  full feature connection on an exception and SHOULD announce it with an Async Message; cleanup (7.14) is required before
+  recovery.
+- R2T (11.8): opcode 0x31, no AHS and no data segment (11.8.1), carries the next StatSN without advancing it (11.8.3), has a
+  Desired Data Transfer Length that MUST NOT be 0 or exceed MaxBurstLength (11.8.4), and a Target Transfer Tag that MUST NOT
+  be 0xffffffff (11.8.5). R2T answers a write; nothing in 11.8 says what an initiator that never writes does with one.
+  Under D5 an unsolicited R2T is a protocol error to be treated as a format or protocol error by the initiator model, which
+  is a design choice of this plan, not a sentence of the RFC.
+- CHAP secrets (RFC 1994 2.3): at least 1 octet, SHOULD be well chosen, 16 octets preferred for MD5; challenges SHOULD be
+  unique and unpredictable. RFC 7143 9.2.1 paragraphs 3 and 4 raise the floor to 96 random bits unless IPsec is used.
+
+### Reported by subagents, not re-read, not recorded as read
+
+- RFC 7143 4.2.1, 4.2.3.1, 4.2.7.2 to 4.2.7.6 (names encoding, `iqn.`, `eui.`, `naa.`), 6.4, 7.1.4.4 detail, 7.5, 7.14, 7.15, 8.1.1,
+  8.2, 8.3: the reports are consistent with the third-pass section; no row cites a detail that rests only on them.
+- RFC 7143 9.1, 11.5, 11.6, 11.16 and A.1: the reports say the text names no initiator action for an unsolicited TMF Response,
+  R2T or SNACK and that SNACK types are 0 Data/R2T, 1 Status, 2 DataACK, 3 R-Data. Not re-read.
+- RFC 1994 1 to 3 (except 2.3), 4.2, the security considerations and RFC 3721 1, 1.1, 1.2, 4 and Appendix A: reports on the
+  reflection caveat and the `iqn.`/`eui.` forms. Not re-read; RFC 3721 2 and Appendices B and C were not read at all.
+
+### Still unread after this pass
+
+RFC 7143 6.4 (read only through a report), 7.1.1 to 7.1.4 detail, Appendix D and E, 9.2.2, 9.2.3, 9.3 to 9.5, 10, 13.22 to
+13.26, 14, 15, A.1 to A.3; RFC 3722 (iSCSI stringprep, needed to validate names); RFC 1982 (serial number arithmetic, cited by
+4.2.2.1 and needed for `sess.cmdsn`); RFC 3723 (security specification, cited by 9). T10 SAM, SPC and SBC remain absent. No
+decision D4 to D8 was taken.
+
