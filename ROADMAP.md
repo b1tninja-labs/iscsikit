@@ -32,7 +32,7 @@ returned the section; "sections to be read" means the row's detail must be check
 | [open] | `text.keys`: key=value text parsing, the negotiation functions for each key type, and a size cap (M1) | RFC 7143 4.2.7.1, 4.2.7.2, 6.1, 6.2, 6.2.1, 6.2.2, 13.2 to 13.21; RFC 3722 1, 5, 6; RFC 3454 2, 4, 6, 7 (tables not read); RFC 3629 3, 4, 10 | (to be written) |
 | [open] | `login.phases`: the security, operational and full-feature phase transitions and the transit and continue bits (M2) | RFC 7143 4.2.4, 6.3 to 6.3.3, 8.1.3, 11.12, 11.13 | (to be written) |
 | [open] | `login.negotiate`: negotiate the operational parameters the read path depends on, each with a default and a refusal rule (M2) | RFC 7143 6.2, 7.12, 13.1, 13.2, 13.10 to 13.21 | (to be written) |
-| [open] | `auth.chap`: CHAP with MD5 per the iSCSI use of RFC 1994, secret never in `Debug` or logs (M2) | RFC 7143 9.2.1, 12.1, 12.1.3; RFC 1994 2.3, 4.1 | (to be written) |
+| [open] | `auth.chap`: CHAP with MD5 per the iSCSI use of RFC 1994, secret never in `Debug` or logs (M2) | RFC 7143 9.2.1, 12.1, 12.1.3; RFC 1994 2.3, 4.1; RFC 3723 2.4.1, 3.1 | (to be written) |
 | [open] | `disc.sendtargets`: discovery session and SendTargets reply parsing (M2) | RFC 7143 Appendix C, 13.3, 13.4, 13.8, 13.21, 11.10, 11.11; RFC 3721 3 | (to be written) |
 | [open] | `sess.cmdsn`: CmdSN, ExpCmdSN, MaxCmdSN and StatSN windowing and initiator task tags (M3) | RFC 7143 4.2.2.1, 4.2.2.2, 11.3.2, 11.3.3, 11.4.9 to 11.4.11, 11.17.3, 11.18; RFC 1982 2, 3.1, 3.2 | (to be written) |
 | [open] | `sess.read`: issue a READ and reassemble Data-In PDUs by offset with a total-length cap (M3) | RFC 7143 4.2.5.1, 4.2.5.2, 4.2.5.3, 11.3, 11.4.5, 11.7, 13.12 to 13.14, 13.18, 13.19; `scsikit` (T10 absent) | (to be written) |

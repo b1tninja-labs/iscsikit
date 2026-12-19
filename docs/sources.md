@@ -528,3 +528,46 @@ RFC 8264 4, 5.2, 5.3, 6, 8 to 14; RFC 7564 body; RFC 8265 and 8266 (PRECIS profi
 tables; RFC 3723; RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22 to 13.26, 14, 15, A.1 to A.3;
 RFC 3721 2, B and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
 
+## Read in the eighth pass (2026-12-19)
+
+RFC 3723 ("Securing Block Storage Protocols over IP"), read through `rfc_read`. `rfc_info`: PROPOSED STANDARD, current,
+2004-04, updated by RFC 7146 (IPsec for iSCSI, listed above as not built and not read). `rfc_errata` (status all): none.
+
+### Read
+
+Lines 390 to 551 (2.1 Security Requirements), 872 to 999 (2.4, 2.4.1 CHAP, 2.4.2 SRP), 1573 to 1606 (3.1 iSCSI Security Issues)
+and 1785 to 1897 (3.6, 3.6.1, 3.6.2 Application-Layer CRC). Not read: 1 (introduction), 2.2, 2.3 (IPsec transforms, IKE, policy),
+2.5 and 2.6 (SLPv2, iSNS), 3.2 to 3.5, 4, 5, 6, appendices.
+
+### Findings
+
+- Authentication is mandatory to implement and optional to use (2.1 paragraph 16); authentication SHOULD be used (2.1 paragraph 21).
+- CHAP (2.4.1) repeats RFC 7143 9.2.1 in near-identical words (random secrets up to 128 bits, no secret generation or expansion other
+  than random, challenge not reused across directions, secrets never shared between the two roles, the response-equals-own-response
+  check). Points that differ from RFC 7143 text already read:
+  - Secret under 96 bits: RFC 3723 2.4.1 paragraph 3 says the implementation "MUST NOT continue with the iSCSI login" unless it can
+    verify that IPsec encryption protects the connection. RFC 7143 9.2.1 paragraph 4 says it "SHOULD NOT continue" to send CHAP_R.
+    The newer document (RFC 7143, which does not cite this difference) is weaker. Treat RFC 3723's MUST NOT as the stricter reading and
+    the plan's default for `auth.chap`; whether to follow RFC 7143's SHOULD is an owner choice, not decided here.
+  - 2.4.1 paragraphs 6 to 9: a responder MUST NOT send its CHAP response if the initiator has not authenticated; an exchange where the
+    initiator's third message lacks CHAP_R MUST result in the target closing the connection. This is target-side text and does not
+    constrain an initiator, but it tells the test side what a conforming target does.
+  - RFC 3723 cites RFC 3720 section numbers (11.1.4 for CHAP, 8.3.2 for IPsec); RFC 3720 is obsoleted by RFC 7143, whose
+    equivalents are 12.1.3 and 9.3.2. The mapping is by title, not read from a table.
+- 3.1: iSCSI Login authentication gives no per-packet authentication, integrity, confidentiality or replay protection and no protected
+  ciphersuite negotiation; the RFC calls it "a weak security solution". After CHAP the stream is in the clear. `iscsikit` has no
+  IPsec, so that is the project's actual exposure. The CLI help and the live-target row (M5, D6) should say so.
+- 3.6 (CRC, relevant to D7): iSCSI uses a 32-bit CRC because the 16-bit TCP checksum is inadequate at high speed (3.6 paragraph 1); a
+  failing CRC discards the PDU and TCP will not retransmit (paragraph 2). Where IPsec integrity is in place the iSCSI CRC may be
+  omitted or recovery logic simplified so that any CRC failure is fatal (3.6.1 paragraph 2; 3.6.2 paragraph 1), and where the stack is
+  purely software or a gateway sits in the path the CRC may still be wanted (3.6.2 paragraphs 3 to 6). For a TCP-only initiator with no
+  IPsec, none of the omissions applies: the digests are the only integrity beyond TCP and Ethernet CRC. This bears on D7: negotiating
+  `None` is legal (RFC 7143 13.1), but a target that offers CRC32C and no IPsec gives the only per-PDU integrity check, so adding CRC-32C
+  to `cryptokit` is a real feature, not a nicety. No change of D7 is made here.
+
+### Still unread
+
+RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 3.2 to 3.5, 4, 5, 6 and appendices; RFC 7146; RFC 8264 4, 5.2, 5.3, 6, 8 to 14; RFC 3454 appendix tables;
+RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B and C. T10 SAM,
+SPC and SBC remain absent. No decision D4 to D8 was taken.
+
