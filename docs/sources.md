@@ -383,3 +383,51 @@ RFC 7143 6.4 (read only through a report), 7.1.1 to 7.1.4 detail, Appendix D and
 4.2.2.1 and needed for `sess.cmdsn`); RFC 3723 (security specification, cited by 9). T10 SAM, SPC and SBC remain absent. No
 decision D4 to D8 was taken.
 
+## Read in the fifth pass (2026-12-19)
+
+RFC 3722 and RFC 1982 were read through `rfc_read` (RFC 3722 sections 1 to 11, lines 39 to 265; RFC 1982 sections 1 to 6,
+lines 33 to 300). `rfc_info` and `rfc_errata` (status all) for both: errata none as of 2026-10-29. RFC 3722 is PROPOSED
+STANDARD, current, 2004-04; RFC 1982 is PROPOSED STANDARD, current, 1996-08, updates RFC 1034 and RFC 1035. RFC 7143 4.2.7.2
+was also read in full, to compare it with RFC 3722.
+
+### RFC 3722 (iSCSI name string profile)
+
+- The profile MUST be used with iSCSI (1 paragraph 16). Repertoire is Unicode 3.2 (3 paragraph 1). Mapping uses RFC 3454
+  tables B.1 and B.2 (4). Normalization is "Unicode normalization form KC" (5 paragraph 1). Prohibited output is RFC 3454
+  tables C.1.1, C.1.2, C.2.1, C.2.2, C.3 to C.9 (6 paragraph 2), plus U+3002 (6.1) and these ASCII ranges: 0000-002C, 002F,
+  003B-0040, 005B-0060, 007B-007F (6.2 paragraph 4). Dash, dot and colon are therefore allowed (6.2 paragraph 2).
+  Bidirectional strings are checked as in RFC 3454 section 6 (7). Table A.1 is the unassigned list if one is used (8).
+  Security (9): the profile does not map look-alike characters together; names read differently by two implementations can
+  grant access to the wrong target.
+- For ASCII-only names the allowed set is `-`, `.`, `:`, `a` to `z`, `0` to `9`, and upper case entered by a user MUST be
+  mapped to lower case (1 paragraphs 6 to 8).
+- Mismatch to settle: RFC 3722 5 says normalization form KC; RFC 7143 4.2.7.2 paragraph 2 says Normalization Form C. Both are
+  current. The profile is the stringprep input rule and the RFC 7143 text is the wire rule, so a receiver that only accepts
+  what 4.2.7.2 describes and rejects anything outside the 6.2 ASCII allowance and the 4.2.7.2 223-byte limit is consistent with
+  both; whether a received name must itself be checked as NFC or NFKC is not decided by either text. Recorded as an open
+  question for the owner, not resolved here. Implementing RFC 3454 tables is a heavy dependency for a client that only sees
+  names from a target; 4.2.7.2 paragraph 10 says stringprep need not be implemented if names use only the characters it
+  allows, so an initiator may restrict itself to lowercase ASCII, digits, dash, dot and colon on input and treat anything else
+  as an error, at the cost of rejecting valid internationalized names. RFC 3454 itself is not read.
+
+### RFC 1982 (serial number arithmetic)
+
+- A serial number space is `SERIAL_BITS` wide (2 paragraph 3); the values are `0` to `2^SERIAL_BITS - 1`, and no value is
+  special (2 paragraphs 1 and 2). Only addition of a positive integer and comparison are defined (3 paragraph 1).
+- Addition (3.1): `s' = (s + n) mod 2^SERIAL_BITS` for `n` in `[0 .. 2^(SERIAL_BITS - 1) - 1]`; addition outside that range is
+  undefined.
+- Comparison (3.2 paragraphs 3 to 7): equal when the integers are equal; `s1 < s2` when `s1 != s2` and (`i1 < i2` and
+  `i2 - i1 < 2^(SERIAL_BITS - 1)`) or (`i1 > i2` and `i1 - i2 > 2^(SERIAL_BITS - 1)`); `s1 > s2` when `s1 != s2` and
+  (`i1 < i2` and `i2 - i1 > 2^(SERIAL_BITS - 1)`) or (`i1 > i2` and `i1 - i2 < 2^(SERIAL_BITS - 1)`). Pairs exactly
+  `2^(SERIAL_BITS - 1)` apart are unequal but neither less nor greater, and the result of an ordering test on them is undefined
+  (3.2 paragraphs 8 and 13): implementations may return either answer or flag an error.
+- Consequence for `sess.cmdsn`: RFC 7143 4.2.2.1 uses `SERIAL_BITS = 32` for CmdSN, ExpCmdSN and MaxCmdSN, so the window
+  comparisons are undefined for values 2**31 apart. The rows should treat that case as a protocol error rather than pick an
+  order, and tests should cover the wrap (the 8-bit examples of 5.2 scale: `255+1 == 0`, `0 > 255`, and `100 > 255`). StatSN is
+  not serial arithmetic (RFC 7143 4.2.2.2 says plain modulo 2**32), so it must not share the comparison function.
+
+### Still unread
+
+RFC 3454 (stringprep tables), RFC 3629 (UTF-8), RFC 3723, RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10,
+13.22 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
+
