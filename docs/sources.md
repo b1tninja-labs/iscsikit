@@ -571,3 +571,39 @@ RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 3.2 to 3.5, 4, 5, 6 and appendices; RFC 7146; RF
 RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B and C. T10 SAM,
 SPC and SBC remain absent. No decision D4 to D8 was taken.
 
+## Read in the ninth pass (2026-12-19)
+
+RFC 7146 ("Securing Block Storage Protocols over IP: RFC 3723 Requirements Update for IPsec v3"), read through `rfc_read`.
+`rfc_info`: PROPOSED STANDARD, current, 2014-04; updates RFC 3720, RFC 3723 and others, and says its updated IPsec requirements also
+apply to RFC 7143 (1.3 paragraph 19). `rfc_errata` (status all): none.
+
+### Read
+
+Lines 121 to 352 (sections 1, 1.1 to 1.3, 2, 2.1) and 440 to 664 (sections 3, 3.1, 3.2, 4). Not read: 2.2 (confidentiality
+transforms, lines 353 to 439; its content is known only from the summaries in 1.2 and 4), the references and Appendix A.
+
+### Findings
+
+- Scope: the document changes only IPsec requirements, not iSCSI itself (1.3 paragraph 1). It does not update RFC 3721 (1.3 paragraph 18),
+  which this project cites for SendTargets URLs. It restates RFC 3723's IPsec rules for IPsec v3 (ESPv3 and IKEv2), which SHOULD be
+  implemented alongside v2 (1 paragraph 3; 2 paragraph 2).
+- Relevance to `iscsikit`: none of it binds an initiator that has no IPsec. RFC 3723 2.4.1 ties CHAP secrets under 96 bits to IPsec
+  encryption, and this document does not change that. `iscsikit` does not implement IPsec (ESP, IKE); IPsec would be supplied by the
+  operating system or a tunnel, and the initiator cannot verify it from inside the TCP stream. The practical consequence for the CHAP
+  floor recorded in the eighth pass: with no way to verify IPsec, a secret of 96 bits or more is the only compliant case, so the
+  initiator should refuse shorter secrets rather than try to detect IPsec. That is a design inference, not RFC text; the owner decides.
+- Changes it makes (1.2): extended 64-bit ESP sequence numbers required for implementations at 1 Gbit/s or higher (2 paragraph 3); 3DES CBC
+  and AES-CTR demoted to MAY, AES-CBC MUST (1.2 paragraph 6; 4 paragraphs 4 to 6); AES GMAC and GCM SHOULD when IKEv2 is supported (2.1
+  paragraph 6; 4); DH groups of at least 2048 bits SHOULD be offered and 1024-bit groups are NOT RECOMMENDED (3 paragraph 3; 3.2
+  paragraph 2); the UDP port 500 requirement is removed (3 paragraph 4); manual keying MUST NOT be used with any IPsec version (3
+  paragraph 6); pre-shared key peer authentication MUST be supported and group pre-shared keys are discouraged where addresses are dynamic
+  (3.1 paragraph 2 and 4); ID_KEY_ID MUST NOT be used (3.1 paragraphs 6 and 7).
+- An IKE or ESP SA deletion SHOULD NOT tear down the iSCSI TCP connection (3 paragraph 8). Not an initiator rule here.
+- No test vectors, no state tables and no wire layout: nothing in it becomes a ROADMAP row, so ROADMAP.md is unchanged.
+
+### Still unread
+
+RFC 7146 2.2 and Appendix A; RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 3.2 to 3.5, 4, 5, 6 and appendices; RFC 8264 4, 5.2, 5.3, 6, 8 to 14; RFC 3454
+appendix tables; RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B
+and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
+
