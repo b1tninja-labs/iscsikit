@@ -431,3 +431,59 @@ was also read in full, to compare it with RFC 3722.
 RFC 3454 (stringprep tables), RFC 3629 (UTF-8), RFC 3723, RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10,
 13.22 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
 
+## Read in the sixth pass (2026-12-19)
+
+RFC 3454 and RFC 3629 were read through `rfc_read`. `rfc_info`: RFC 3454 is PROPOSED STANDARD but OBSOLETE, obsoleted by
+RFC 7564 (current replacement RFC 8264, not read); RFC 3629 is INTERNET STANDARD (STD 63), current, 2003-11, obsoletes RFC 2279.
+`rfc_errata` (status all): RFC 3629 none; RFC 3454 three entries (below).
+
+### Read
+
+- RFC 3454 lines 307 to 580 (sections 2, 3 with 3.1 and 3.2, 4, 5 intro) and lines 767 to 894 (sections 6 and 7 intro). The
+  appendix tables (A.1, B.1 to B.3, C.1 to C.9, D.1, D.2, lines 1261 to 5088) were not read: they are the data an
+  implementation would need and are large.
+- RFC 3629 lines 158 to 302 (sections 2, 3, 4) and 532 to 582 (section 10).
+
+### RFC 3454 findings
+
+- The four steps are map, normalize, prohibit, check bidi, in that order (2 paragraphs 2 to 6). The output can be longer or
+  shorter than the input (2 paragraph 7). The tables in appendices B and C govern if the prose differs (3 paragraph 2, 5
+  paragraph 4).
+- Normalization: a profile may use no normalization or form KC; "If a profile is going to use a Unicode normalization, it MUST
+  use Unicode normalization form KC" (4 paragraph 6). RFC 3722 5 follows this. RFC 7143 4.2.7.2 paragraph 2 says Normalization
+  Form C. The mismatch recorded in the fifth pass therefore stands in RFC 3454 itself: a profile using form C is not what 4
+  paragraph 6 permits. Neither document resolves it; owner decision, not taken.
+- Bidi (6): a profile that handles bidi MUST prohibit the 5.8 characters, and a string with any RandALCat character MUST NOT
+  contain an LCat character and MUST start and end with a RandALCat character (paragraphs 5 to 8). RFC 3722 7 says its profile
+  checks bidi strings.
+- Unassigned code points (7): stored strings MUST NOT contain unassigned code points; queries MAY (paragraph 2). The list must be
+  given by the profile (paragraph 4); RFC 3722 8 says table A.1. An initiator reading target names treats them as stored
+  strings, so any code point unassigned in Unicode 3.2 is an error.
+- Errata (rfc_errata, status all): eid 806 (verified; appendix C describes ranges, not single code points); eid 2686 (held;
+  editorial, missing "be" in 3.2); eid 4577 (held; technical: U+1806 should not be in B.1, reported to the Unicode consortium).
+  Table B.1 is not read, so the effect of eid 4577 on the iSCSI profile is not assessed. The profile uses B.1 and B.2 per
+  RFC 3722 4.
+- Status: RFC 3454 is obsolete. RFC 3722 and RFC 7143 still cite it, and RFC 7143 is current; a successor for the iSCSI
+  profile was not looked for here. RFC 7564 and RFC 8264 are not read and may not be compatible with the tables RFC 3722 names.
+
+### RFC 3629 findings
+
+- UTF-8 uses 1 to 4 octets for U+0000 to U+10FFFF (3 paragraph 2); there is exactly one valid encoding of a character
+  (paragraph 6); U+D800 to U+DFFF are not encoded (paragraph 9); a decoder MUST protect against invalid sequences, with overlong
+  `C0 80` and an encoded surrogate pair as examples (paragraph 14).
+- The ABNF (4 paragraph 3) gives valid octet sequences: `%xC2-DF` lead for two octets, `%xE0 %xA0-BF`, `%xE1-EC`, `%xED %x80-9F`,
+  `%xEE-EF` for three, `%xF0 %x90-BF`, `%xF1-F3`, `%xF4 %x80-8F` for four, tail `%x80-BF`. The RFC says the authoritative
+  definition is Unicode's, not this grammar (4 paragraph 4).
+- Security (10): validity checks run on the encoded form can be bypassed by illegal sequences (NUL as `C0 80`, `/../` as
+  `2F C0 AE 2E 2F`); encoders must limit to U+10FFFF; canonically equivalent sequences matter for matching and normalization is the
+  remedy (paragraphs 2 to 4).
+- For the rows: `text.keys` must validate UTF-8 on `iSCSI-local-name-value` (6.1) and on names, rejecting overlongs, surrogates,
+  and values above U+10FFFF; a hand-written validator can follow the ABNF, and Rust `str::from_utf8` is a valid alternative
+  that follows the same standard rule (the second half is a statement about the Rust library, not about these RFCs).
+
+### Still unread
+
+RFC 3454 appendices A to D and sections 5.1 to 5.9, 7.1, 7.3 and 9; RFC 3629 1, 5 to 9 and 12 (the BOM rule of 6 matters if a
+name begins with U+FEFF); RFC 7564 and RFC 8264; RFC 3723; RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22
+to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
+
