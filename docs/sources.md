@@ -607,3 +607,85 @@ RFC 7146 2.2 and Appendix A; RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 3.2 to 3.5, 4, 5, 6
 appendix tables; RFC 7143 4.2.7.3 to 4.2.7.6, Appendix D and E, 9.2.2, 9.3 to 9.5, 10, 13.22 to 13.26, 14, 15, A.1 to A.3; RFC 3721 2, B
 and C. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
 
+## Read in the tenth pass (2026-12-19)
+
+Four subagents read sections in parallel, read-only. I then re-read through `rfc_read` the sections that carry rules here and
+checked each against the report. Every item below is marked **re-read** (I read the text myself and it matches) or **reported**
+(subagent report only, not re-read, not relied on).
+
+### RFC 7143 names (4.2.7.3 to 4.2.7.6), re-read
+
+- Three name types: `iqn.`, `naa.`, `eui.` (4.2.7.3 paragraphs 2 to 9). This corrects RFC 3721, which defines only `iqn.` and `eui.` and has
+  no `naa.`; the `naa.` format is in RFC 7143. The text says additional designators may be created in separate RFCs (paragraph 10).
+- `iqn.`: `iqn.` + `yyyy-mm` date + `.` + reversed domain + optional `:`-prefixed string. The date MUST be a month in which the authority
+  owned the domain; four-digit year, two-digit month 01 to 12 and the dash are required (4.2.7.4 paragraph 6). The part after the
+  colon is within "the character set and length boundaries that the owner of the domain name deems appropriate" (paragraph 9), so the
+  RFC fixes no character set or length for it here. The bare form `iqn.2001-04.com.example` is shown as an example (paragraph 12).
+- `eui.`: `eui.` + exactly 16 ASCII hexadecimal digits (4.2.7.5 paragraph 2). `naa.`: `naa.` + ASCII hex, 64-bit or 128-bit examples, at
+  most 32 hex characters (4.2.7.6 paragraphs 2 to 8). Neither section says whether hex digits are case-sensitive; the examples are uppercase.
+- Consequence for `text.keys`: a name parser needs three prefixes. Length (223 bytes, 4.2.7.1) and the RFC 3722 profile (uppercase
+  prohibited, recorded earlier) still govern; how the uppercase hex in the `eui.` and `naa.` examples fits that rule is not stated in
+  the sections read. Open owner question, not resolved here.
+
+### RFC 3721, re-read (sections 1 and 2)
+
+- RFC 3721 is INFORMATIONAL, current, not obsoleted, updated by RFC 7143; errata none. Section 1 is names and addresses (1.1 `iqn.`, 1.2
+  `eui.`), section 2 is the alias, section 3 is discovery. The earlier "RFC 3721 2" anchor meant the alias; the ledger's earlier "Still
+  unread: RFC 3721 2, B and C" is now partly read.
+- Address form `<domain-name>[:<port>]` with IPv4 dotted decimal, IPv6 in brackets, or FQDN; the target port defaults to 3260; the initiator omits
+  the port (1 paragraphs 5 to 11). A node has one name for life and any number of addresses that can change (paragraphs 15, 16).
+- Alias: UTF-8, 0 to 255 characters, NUL-terminated; it MUST NOT be used to identify, address or authenticate (2 paragraphs 1 and 2); an alias
+  that does not fit or seems invalid is ignored (2.3 paragraph 10). An initiator that does not show aliases can ignore a TargetAlias (2.2
+  paragraph 9). A read-only initiator therefore never needs the alias.
+- Appendices B and C: **reported** only (proxies and firewalls, names and security identifiers). Reported points: a target behind a port
+  redirector returns a domain name, not an IP, in SendTargets (B.1); after authentication the installation must check authorization (C).
+
+### RFC 7143 security, re-read
+
+- 9.3.3 paragraph 17: if a target was discovered by SendTargets in a Discovery session without IPsec, the initiator should assume it needs no
+  IPsec; if the Discovery session used IPsec the initiator SHOULD use IPsec to that target. 9.3.3 paragraphs 1 to 16 repeat the RFC 3723
+  and RFC 7146 IKE rules read earlier (pre-shared key MUST, manual keying MUST NOT, DH 2048-bit SHOULD, SA delete SHOULD NOT close the TCP
+  connection); a subagent reported 9.3.1 and 9.3.2 (ESP, integrity and confidentiality transforms) and they match RFC 7146 2.1 and 2.2,
+  which I re-read. 9.3.1 and 9.3.2 themselves are **reported**.
+- 9.2.2: the SRP prime modulus MUST be at least 768 bits and the allowed groups are in RFC 3723 (re-read). SRP is optional in
+  RFC 3723 2.4.2 and this project does not plan it (`auth.chap` covers CHAP only).
+- RFC 7146 2.2, re-read: 3DES CBC and AES CTR become MAY; AES CBC MUST with 128-bit keys; AES GCM SHOULD when IKEv2 is supported; NULL encryption
+  MUST. Irrelevant to an initiator without IPsec.
+- RFC 3723 3.3 to 3.5, 5.8.2 and 5.8.3, re-read. 3.5 paragraph 4: receipt of an IKE Phase 2 delete MUST NOT be read as a reason to tear down the
+  iSCSI connection if no Logout has run. 3.3 paragraph 2: IKE completes before the initiator contacts TCP port 3260. 5.8.2 paragraph 3: with
+  dynamically addressed hosts, group pre-shared keys and Main Mode, the responder is not authenticated unless application-layer authentication
+  such as iSCSI login runs, and an attacker with the group key could mount a dictionary attack on CHAP. 5.8.3 paragraphs 6 to 8: IP block storage
+  implementations MUST keep sockets exclusive on a multi-user OS and MUST protect login credentials from unauthorized access. These last two bind
+  `iscsikit`: no credential in the tree or arguments (already a project rule) and the CHAP secret read from a protected source. Nothing in these
+  sections says what an initiator without IPsec does; no rule found forbids login without it.
+
+### RFC 7143 section 10 and later, partly re-read
+
+- Re-read: 10.2 paragraph 1 (initiators and targets MUST support and use Autosense; so a read error arrives with sense data and sense decoding
+  stays blocked on T10), 10.4 (after a retry, a non-immediate command must be issued and acknowledged within 2**31 - 1 CmdSNs; simplest technique is
+  a non-retry non-immediate command or a NOP after each retry).
+- Re-read: 13.22 (private keys `X-...`, only in Normal sessions, support optional), 13.23 (TaskReporting; default RFC3720; irrelevant in Discovery;
+  an originator MUST offer at least RFC3720 and ResponseFence), 13.24 (iSCSIProtocolLevel "1"; the value is defined by RFC 7144, not read), 13.25
+  (obsolete IFMarker, OFMarker, IFMarkInt, OFMarkInt: a responder MUST NOT answer NotUnderstood; IFMarkInt and OFMarkInt MUST be answered Reject;
+  IFMarker and OFMarker SHOULD be answered Reject, MAY be answered No), 13.26 (X#NodeArchitecture, at most 255 bytes, not redeclared in Login, node
+  behaviour MUST NOT depend on it).
+- Re-read: sections 14 and 15. The X#, Y#, Z# formats MUST NOT be used except X#NodeArchitecture (14 paragraph 4). Default port 3260; port 860 only if
+  explicitly specified and implementations MUST NOT default to it (15 paragraph 1). AuthMethod values SPKM1 and SPKM2 are obsolete (15 paragraphs 11,
+  16).
+- Reported, not re-read: 9.4 and 9.5 (9.5: iSCSI applies no access control to SCSI operations, so write protection is not provided by the transport),
+  10.1, 10.3, 10.5 to 10.7 (including that initiators SHOULD support FastAbort, 10.7), Appendix A.1 to A.3 (example tables only, no state diagram),
+  Appendix D (only the introduction and D.1 were read by the subagent; D.2.2 onward unread) and Appendix E (re-read only the first table and legend).
+
+### Consequences
+
+- `text.keys`: the obsolete keys and the TaskReporting and iSCSIProtocolLevel keys now have rules for what an initiator does when a target
+  sends them; a read-only initiator offers none of them except as the negotiation requires.
+- `net.tcp3260`: port 3260 is the default and 860 may be used only when explicitly given; the row's anchor already covers it.
+- No row is closed. Appendix D is the next real gap.
+
+### Still unread
+
+RFC 7143 Appendix D (D.2 onward) and Appendix E.1 beyond the first table, A.4 (read in the M0 pass), 9.4, 9.5, 10.1, 10.3, 10.5 to 10.7 (reported only);
+RFC 7144 (iSCSIProtocolLevel); RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 3.6 beyond what is recorded, 4, 5 (except 5.8.2, 5.8.3), 6 and appendices; RFC 8264 4, 5.2, 5.3,
+6, 8 to 14; RFC 3454 appendix tables. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
+
