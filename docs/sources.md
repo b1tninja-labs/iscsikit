@@ -33,7 +33,9 @@ RFC 7143, each section read in full through `rfc_read` unless noted.
 | `sess.cmdsn` | 4.2.2.1, 4.2.2.2, 11.3.2, 11.3.3, 11.4.9 to 11.4.11, 11.19 |
 | `sess.read` | 11.3, 11.4.5 (11.4.5.1 to 11.4.5.3), 11.7, 13.12 to 13.14, 13.18, 13.19 |
 | `sess.sense` | 11.4.2, 11.4.3, 11.4.7 (11.4.7.1, 11.4.7.2), 11.7.3 |
-| `sess.logout` | 11.14 (11.14.1 to 11.14.5), 11.15 (11.15.1 to 11.15.4), 11.9.1 |
+| `sess.logout` | 11.14 (11.14.1 to 11.14.5), 11.15 (11.15.1 to 11.15.4), 11.9.1, 11.17, 11.18 |
+
+Second M0 pass, 2026-12-19: RFC 7143 11.17 (11.17.1 to 11.17.4), 11.18 (11.18.1 to 11.18.3) and 4.2.5 (4.2.5.1 to 4.2.5.4) were read in full through `rfc_read`; errata for RFC 7143 remain none. Rows citing them: `pdu.bhs`, `sess.cmdsn`, `sess.read`, `hostile.sweep`, `sess.logout`.
 
 Facts the rows now rest on (all from the sections above; quote the text, not this summary, when building):
 
@@ -67,6 +69,21 @@ Facts the rows now rest on (all from the sections above; quote the text, not thi
   keys; long responses use the Target Transfer Tag continuation (11.10.4).
 - Sense (11.4.7): data segment is a two-byte SenseLength, the sense data, then optional response data; CHECK CONDITION (0x02)
   must carry sense data. The sense bytes themselves are a T10 SPC layout and are not read (see gaps).
+- Reject (11.17): opcode 0x3f; Reason byte 0x02 data digest error, 0x03 SNACK reject, 0x04 protocol error, 0x05 command not
+  supported, 0x06 too many immediate commands, 0x07 task in progress, 0x08 invalid data ack, 0x09 invalid PDU field, 0x0a long
+  op reject, 0x0c waiting for logout; 0x01 reserved; 0x0b is deprecated, MUST NOT be used, and a receiver treats it as a
+  negotiation failure that ends the Login Phase and the TCP connection (11.17.1 Note 3, pointing at 7.12, not read). The data
+  segment is the complete header of the bad PDU without its digest (11.17.4). StatSN advances after a Reject; ExpCmdSN and
+  MaxCmdSN carry their usual values (11.17.3). The Initiator Task Tag field is 0xffffffff.
+- NOP-Out (11.18): opcode 0x00; the Initiator Task Tag is valid only for a ping that wants a NOP-In, otherwise 0xffffffff with
+  the I bit 1 and CmdSN not advanced (11.18.1); an initiator MUST answer a NOP-In whose Target Transfer Tag is not 0xffffffff
+  with a NOP-Out copying that tag and the LUN, and SHOULD NOT answer any other NOP-In (11.18, 11.18.2); ping data is limited to
+  MaxRecvDataSegmentLength (11.18.3).
+- Full feature phase (4.2.5): connection allegiance, so a response and its data PDUs return on the connection that carried the
+  command (4.2.5.1); initiator tags are unique session-wide and the other fields of task PDUs must match the task's
+  instantiation, else a protocol error (4.2.5.3); a read implicitly solicits all of its data and initiators SHOULD NOT
+  scoreboard transferred data, since the target computes residuals (4.2.5.2). The unsolicited-data rules in 4.2.5.2 concern
+  writes and are out of scope under D5.
 - Logout (11.14, 11.15): reason 0 close the session, 1 close the connection, 2 remove the connection for recovery; the
   response codes are 0 closed, 1 CID not found, 2 recovery unsupported, 3 cleanup failed. Async event 1 (logout request) and
   events 2 and 3 (drop notifications) are defined in 11.9.1.
@@ -75,12 +92,11 @@ Facts the rows now rest on (all from the sections above; quote the text, not thi
 
 Rows stay `[open]` where their cited text is only partly read.
 
-- RFC 7143 sections 4.2.1, 4.2.3 to 4.2.7 and the rest of 4.x (session and data-transfer concepts, including 4.2.5 on data
-  movement), 6.4, section 7 (error handling and recovery, including 7.7 format errors, 7.8 digest errors, 7.9 sequence errors),
-  section 8 (state diagrams), 9 (security considerations, including 9.2), 10, 11.5, 11.6, 11.8, 11.16, 11.17, 11.18, the
+- RFC 7143 sections 4.2.1, 4.2.3, 4.2.4, 4.2.6, 4.2.7 and the rest of 4.x, 6.4, section 7 (error handling and recovery, including 7.7 format errors, 7.8 digest errors, 7.9 sequence errors),
+  section 8 (state diagrams), 9 (security considerations, including 9.2), 10, 11.5, 11.6, 11.8, 11.16, the
   remainder of 13.22 to 13.26, 14, 15, Appendix A except A.4, Appendix B (login examples) and Appendices D and E.
-- RFC 7143 11.17 (Reject) and 11.18 (NOP-Out) are not read; 11.19 (NOP-In) was. Reject handling matters for `hostile.sweep`
-  and `sess.cmdsn`, and is to be read before M3.
+- RFC 7143 7.3 (use of Reject in recovery), 7.12 (negotiation failures, cited by 11.17.1 Note 3), 7.7 to 7.9 and 7.13 are not
+  read; the Reject reaction rules in a hostile sweep depend on them.
 - RFC 1994 sections 1 to 3, 4.2 and the security considerations; RFC 2484. RFC 3721 sections 1, 2 and the appendices.
 - Data-In ordering rules beyond 11.7.6 (the interaction of DataSN, DataPDUInOrder and gaps is in section 7 and Appendix D).
 - Wire-level test vectors for login (Appendix B) and the read example (Appendix A.1) were not read.

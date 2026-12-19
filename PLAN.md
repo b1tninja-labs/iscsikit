@@ -26,6 +26,8 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 
 ## Owner decisions that touch this project
 
+Decided by the owner on 2026-12-19 (relayed by the planning session): D1, extract `gsskit` from `rdpkit`; D2, Rust; D3, the names stay as named (still unchecked on crates.io, PyPI and GitHub, and nothing is reserved). D1 touches `iscsikit` only in that CHAP (MD5, RFC 1994) needs no `gsskit`, so the project does not wait for it. Still open: D4 to D8. The list below is the original wording of the decisions; read D1 to D3 as decided.
+
 D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
 name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
 used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
