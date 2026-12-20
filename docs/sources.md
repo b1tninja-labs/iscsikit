@@ -689,3 +689,27 @@ RFC 7143 Appendix D (D.2 onward) and Appendix E.1 beyond the first table, A.4 (r
 RFC 7144 (iSCSIProtocolLevel); RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 3.6 beyond what is recorded, 4, 5 (except 5.8.2, 5.8.3), 6 and appendices; RFC 8264 4, 5.2, 5.3,
 6, 8 to 14; RFC 3454 appendix tables. T10 SAM, SPC and SBC remain absent. No decision D4 to D8 was taken.
 
+## Reported in the eleventh pass (2026-12-20): not re-read, not relied on
+
+The session that started this one relayed a subagent's read of RFC 7143 Appendix D.2 to D.4, 9.4, 9.5, 10 and RFC 7144. I could not re-read any of it: the
+`primarysource` server timed out on connect in this session, so `rfc_read` was unavailable. Nothing below is recorded as read, no `ROADMAP.md` anchor was
+changed, and the "reported" tag on 9.5 above stays. Recheck each item against `rfc_read` before a row relies on it.
+
+- Appendix D.2 to D.4 (reported): at ERL 0, D.2.2 sets reason "Protocol Service CRC error" and sends an abort if status has not yet been transferred; D.3.2
+  sends a Status SNACK only at ERL above 0 and at ERL 0 sets PerformConnectionCleanup with a cleanup timer of 0; Retransmit-Command does nothing at ERL 0;
+  Status-Expect-Timeout sends a SNACK at ERL 0 only if InitiatorProactiveSNACKEnabled is set; D.4.2 asynchronous events lead to cleanup timers; reissue on a new
+  connection is ERL 2 only. The peer said the Appendix D introduction and D.1 were not re-read by the subagent either.
+- 9.4 (reported): the X#NodeArchitecture key can be disabled administratively, a verbosity control SHOULD exist, and logs of received values are administrator-only.
+  The tenth pass already lists 9.4 as reported.
+- 9.5 (reported again): iSCSI applies no access control to SCSI operations, so a read-only initiator gets read-only only by never building write or task-management PDUs.
+  This matches D5 in `AGENTS.md`.
+- 10 (reported): 10.1.1 initiators SHOULD reuse ISIDs conservatively; 10.1.2 an initiator SHOULD rediscover the target after an unexpected session end; 10.3 timeouts
+  relate to the NOP round trip times a safety factor and SCSI timeouts exceed iSCSI ones; 10.6 state-changing commands MUST be non-immediate. Only 10.2 and 10.4 were re-read.
+- RFC 7144 (reported; sections 1, 2, 4, 5, 7, 8 read by the subagent, 3, 6 and 9 to 11 not): `iSCSIProtocolLevel` 0 to 31, default 1; if the key is ignored or answered
+  NotUnderstood, level-2 features MUST NOT be used; PRI byte 2 MUST stay zero unless level 2 is negotiated; Status Qualifier is ignored unless level 2; at level 2 the data
+  segment may carry sense data for any status. RFC 7143 13.24 (re-read) says the level for that document is "1".
+- Suggested anchors, not applied: `login.negotiate` and `sess.sense` gain RFC 7144; `text.keys` gains 9.4; `net.tcp3260` gains 10.3. Apply them after a recheck.
+
+NOT READ in this pass by me: all of the above. Still unread overall: RFC 7143 Appendix D (except as reported), Appendix E.1 beyond the first table, RFC 7144, the
+RFC 3454 tables, T10 SAM, SPC and SBC. No decision D4 to D8 was taken.
+
