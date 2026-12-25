@@ -717,3 +717,43 @@ against `rfc_read` before a row relies on any item.
 NOT READ in this pass by me: all of the above. Still unread overall: RFC 7143 Appendix D (except as reported), Appendix E.1 beyond the first table, RFC 7144, the
 RFC 3454 tables, T10 SAM, SPC and SBC. No decision D4 to D8 was taken.
 
+## Read in the twelfth pass (2026-12-24)
+
+`primarysource` was available again. Three subagents read in parallel, read-only. "Re-read" means I read the text myself through `rfc_read` and it matches;
+"reported" means subagent only. This pass supersedes the status (not the text) of the eleventh pass where an item is marked re-read here.
+
+### Re-read by me
+
+- RFC 7144 5 (5.1.1, 5.2.1, 5.2.2) and 7.1.1: as recorded in the eleventh pass. 5.2.2 paragraph 1 also restates that CHECK CONDITION data segments MUST contain sense data.
+- RFC 7143 9.4 (paragraphs 6, 8 to 10) and 9.5 paragraph 1: as recorded in the eleventh pass.
+- RFC 7143 10.1: 10.1.1 paragraph 2 the SHOULD is a stable presentation of SCSI initiator ports, and conservative ISID reuse ("should", lowercase) is how to achieve it; 10.1.2 paragraph 4
+  rediscovery after an unexpected session end is lowercase "should"; 10.1.2 paragraph 7 a hardware vendor MUST make the node name configurable.
+- RFC 7143 10.3: a basic delay estimate is the average NOP-Out/NOP-In turnaround times a safety factor such as 4 (paragraph 1); text negotiations MAY have time or exchange limits and
+  those SHOULD be generous (paragraph 2); SCSI timeouts should (lowercase) exceed iSCSI timeouts plus recovery (paragraph 3). The `net.tcp3260` anchor to 10.3 is now applied.
+- RFC 7143 Appendix D.2.2 and D.3.2 initiator pseudocode (illustrative, D intro). At ERL 0:
+  - Recover-Data-if-Possible sets reason "Protocol Service CRC error", clears the missing list and builds an abort only if TCB.StatusXferd is not TRUE; no SNACK.
+  - A bad data digest on Data-In does lead to Recover-Data-if-Possible: the digest branch sets send-data-SNACK and the call test follows the if/else by brace count. The
+    eleventh pass called this link inferred; it is shown, though the pseudocode braces are irregular.
+  - A Response with a mismatched ExpDataSN also calls it, with StatusXferd already TRUE, so no abort. A Response with a bad data digest only sets send-status-SNACK, which D.2.2 does not then use.
+  - Recover-Status-if-Possible sets PerformConnectionCleanup and starts the cleanup timer at 0; Retransmit-Command-if-Possible does nothing; Status-Expect-Timeout-Handler sends a
+    Status SNACK if InitiatorProactiveSNACKEnabled (LOGGED_IN, not failed). Above ERL 0 it sends a NOP-Out.
+  - Note for the design: the appendix performs connection cleanup at ERL 0, while section 7 ties connection recovery to level 2. The appendix is illustrative, so follow section 7;
+    that reading is mine, not the RFC's wording.
+- RFC 3722, read whole. Unicode 3.2 (3); map B.1 and B.2 (4); NFKC MUST (5); prohibit C.1.1 to C.9 (6), U+3002 (6.1) and the ASCII ranges 0000-002C, 002F, 003B-0040, 005B-0060,
+  007B-007F (6.2); bidi per RFC 3454 6 (7); table A.1 if the processing calls for an unassigned list (8). The permitted ASCII set is `-`, `.`, `0-9`, `:`, `a-z` (1 paragraph 7).
+  Upper-case input from a user interface MUST be mapped to lower case (1 paragraph 8). RFC 3722 6 paragraph 3: iSCSI has further naming rules outside the profile.
+  This narrows the eleventh-pass question about uppercase hex in `eui.` and `naa.` examples: entered names are lower-cased by B.2. Whether to reject or lower-case an uppercase name
+  received from a target is still not stated in what was read.
+
+### Reported, not re-read
+
+- RFC 3454 tables: B.1 (lines 1753 to 1793, 27 code points mapped to nothing, none ASCII); B.2 maps 0041-005A to 0061-007A (lines 1794 onward, partly read); C tables at lines
+  4427 to 4601; A.1 partly read. eid 4577 (held) would remove U+1806 from B.1; eid 806 (verified): table lines are ranges. NFKC's effect on ASCII was not stated by either RFC.
+- RFC 7144: section 4.1 level "2" MUST be negotiated to use its features; 6 new TMFs 9 to 12 need level 2; 8 to 11 nothing for an initiator. All of 1 to 11 read by the subagent.
+- RFC 7143 10.5 to 10.7 and Appendix E.1 (target behaviour tables, no RFC 2119 keywords); Appendix D.4.2 (connection recovery, no ERL test) and target sides (at ERL 0 a SNACK is rejected or the connection dropped).
+
+### Still unread
+
+RFC 3454 A.1 and B.2 in full, appendix D; RFC 7143 Appendix E.2 by me; RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 4, 6 and appendices; RFC 8264 4, 5.2, 5.3, 6, 8 to 14. T10 SAM, SPC and SBC remain
+absent. No row is closed and no decision D4 to D8 was taken.
+
