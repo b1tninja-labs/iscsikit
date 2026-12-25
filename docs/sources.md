@@ -499,15 +499,12 @@ General_Category Cc); RFC 7564 one reported entry (eid 4568, section 3, meaning 
 ### Findings
 
 - PRECIS is a post-Stringprep framework for application protocols, restricted to Unicode (8264 1 paragraphs 1 and 4). It was
-  written because Stringprep was tied to Unicode 3.2 (8264 1 paragraph 3). It obsoletes RFC 3454, so RFC 3454 is not just
-  superseded by a better description: IDNA2008 has moved off Stringprep and PRECIS is framed as the post-Stringprep approach (paragraph 4).
-- No iSCSI PRECIS profile exists in the text read. The only iSCSI mention is in 8264 5.1 paragraph 2, listing iSCSI among
-  application protocols with their own string quirks that already have profiles. Neither RFC 8264 nor RFC 7564 says that the
+  written because Stringprep was tied to Unicode 3.2 (8264 1 paragraph 3). It obsoletes RFC 7564, which obsoleted RFC 3454, so RFC 3454 is not just superseded by a better description: IDNA2008 has moved off Stringprep and PRECIS is framed as the post-Stringprep approach (paragraph 4).
+- No iSCSI PRECIS profile exists in the text read. The only iSCSI mention is in 8264 5.1 paragraph 2, listing iSCSI among existing application protocols with their own string quirks that need supporting. Neither RFC 8264 nor RFC 7564 says that the
   RFC 3722 profile is replaced, and the grep for "3722" finds nothing in either. So RFC 7143 and RFC 3722 stay the iSCSI rules
   (RFC 7143 is current and still cites RFC 3722). The PRECIS frameworks do not change what an iSCSI initiator checks on a name.
 - Useful framing for the open NFC/NFKC question: PRECIS splits "enforcement" (the authority applies all rules) from
-  "preparation" (a constrained client limits the repertoire and does not normalize), and says clients can not be trusted to
-  generate strings and servers do enforcement (8264 3 paragraphs 4 and 6). Mapping to iSCSI: the target is the authority and
+  "preparation" (mainly limiting the repertoire, sometimes also applying rules; it can suit constrained devices), and says a client cannot necessarily be trusted to generate strings and that in most cases servers are responsible for enforcement (8264 3 paragraphs 4 and 6). Mapping to iSCSI: the target is the authority and
   the initiator is the client; an initiator that restricts itself to lowercase ASCII, digits, dash, dot and colon (the
   RFC 3722 1 ASCII set) is in the "preparation" position. This is an analogy from PRECIS, not an iSCSI rule.
 - Order of operations (8264 7 paragraph 1): width mapping, additional mapping, case mapping, normalization, directionality, then
@@ -758,3 +755,9 @@ on the reviewers' quotations. Each reviewer listed what it did not check, so thi
   govern on a discrepancy.
 - Reading the A.4 PDU vector as a header digest is my inference: A.4 prints only a PDU and "CRC:".
 - Still-unread lists above dropped some items over time: RFC 7143 9.2.3, RFC 3723 3.2 (read by a subagent only) and the rest of RFC 3723 5.
+
+- Second round, same day: `primarysource` did not connect, so the reviewers and I read the local RFC mirror (`D:\reference\rfc\mirror\rfc`) that it is
+  built from; paragraph numbers were not checked through its tools and errata not re-checked by me. Corrected three RFC 8264 statements above. Added to
+  `ROADMAP.md` initiator duties no row stated (6.4, 7.3 gap plugging, 7.7, 7.11, 7.15 with 6.3.5, 12, 13.23, 4.2.4, 11.13.5), dropped 13.14 from
+  `sess.read`, and replaced a `hostile.sweep` citation of an `AGENTS.md` invariant that does not exist. The sections this round used were not
+  all re-read in full.
