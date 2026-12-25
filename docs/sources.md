@@ -59,13 +59,12 @@ Facts the rows now rest on (all from the sections above; quote the text, not thi
   ImmediateData Yes, MaxConnections 1, ErrorRecoveryLevel 0, DataPDUInOrder Yes, DataSequenceInOrder Yes, HeaderDigest and
   DataDigest None, SessionType Normal.
 - CHAP (12.1.3): `CHAP_A`, `CHAP_I`, `CHAP_C`, `CHAP_N`, `CHAP_R`; algorithm 5 is CHAP with MD5 and initiators must always offer
-  it; C and R are binary values of at most 1024 bytes in binary form. RFC 1994 4.1: the response value is the hash over the
-  Identifier, then the secret, then the Challenge Value (16 octets for MD5).
+  it; C and R are binary values of at most 1024 bytes in binary form. RFC 1994 4.1: the Response Value is the hash over the Identifier, then the secret, then the Challenge Value; the Response Value is 16 octets for MD5 and the Challenge length is independent of the hash.
 - Command numbering (4.2.2.1): CmdSN, ExpCmdSN, MaxCmdSN use RFC 1982 serial number arithmetic with SERIAL_BITS 32; the window is
   ExpCmdSN to MaxCmdSN inclusive; an update with MaxCmdSN below ExpCmdSN - 1 is ignored; a PDU's MaxCmdSN or ExpCmdSN only
   replaces the local value when greater. StatSN (4.2.2.2) is a per-connection plain mod 2**32 counter.
 - SendTargets (Appendix C): one Text Request with exactly one key; `SendTargets=All` on a discovery session only; an empty value
-  on a normal session; the response is `TargetName` records each followed by `TargetAddress=host[:port],tag` lines and no other
+  on a normal session; the response is `TargetName` records each each with zero or more `TargetAddress=host[:port],tag` lines (Appendix C paragraph 19) and no other
   keys; long responses use the Target Transfer Tag continuation (11.10.4).
 - Sense (11.4.7): data segment is a two-byte SenseLength, the sense data, then optional response data; CHECK CONDITION (0x02)
   must carry sense data. The sense bytes themselves are a T10 SPC layout and are not read (see gaps).
@@ -165,7 +164,7 @@ paragraph marks are as `rfc_read` returned them. `rfc_errata` (status all) for R
 ### Findings that change a row
 
 1. Reject in recovery (7.3). A target MUST NOT implicitly terminate an active task by a Reject; the task is concluded by a
-   Response PDU, so a Reject for a non-command PDU "only has diagnostic value" and a Response still follows (7.3 paragraphs 1
+   Response PDU, so the initiator can expect a Response after a Reject for a non-command PDU, and "The non-command Rejects only have diagnostic value in logging the errors, and they can be used for retransmission decisions by the initiators" (7.3 paragraphs 1
    and 2). A Reject on a command PDU discards the command and the target sends nothing more for it (paragraph 1). The CmdSN of a
    rejected non-immediate command MUST NOT be considered received, a gap is to be assumed, and "the initiator MUST plug the CmdSN
    gap in order to continue to use the session", either by transmitting a command PDU with the same CmdSN or by aborting the task
@@ -201,11 +200,9 @@ paragraph marks are as `rfc_read` returned them. `rfc_errata` (status all) for R
      a) SNACK, b) log out the connection for recovery, or c) log out to close the connection. At ERL 0 SNACK is outside the
      negotiated level, so the options left are abort (b) and logout-to-close (c). A discarded unsolicited PDU still advanced
      StatSN, so it is treated as a lost response, discarded whole including its header (7.8 paragraph 18).
-   - Sequence error (7.9): an out-of-order DataSN or an ExpDataSN that implies missing data, or a StatSN gap, implies a digest
-     error and MUST be handled as 7.8 says (7.9 paragraphs 1 to 3); duplicate R2TSN or DataSN MUST be discarded (paragraph 4).
+   - Sequence error (7.9): an out-of-order DataSN or an ExpDataSN that implies missing data, implies a digest error and MUST be handled as 7.8 says (7.9 paragraphs 1 and 2); missing status from a StatSN gap MUST also be handled as 7.8 describes (paragraph 3); duplicate R2TSN or DataSN MUST be discarded (paragraph 4).
    - Protocol errors (7.13): all violations of PDU exchange sequences, "can only be addressed by fixing the implementations".
-   - Connection failure (7.14 paragraphs 2 to 6): the initiator MUST do connection recovery, a close-the-connection logout with
-     reissue, or session recovery; either side may escalate to session recovery and the other MUST give it precedence;
+   - Connection failure (7.14 paragraphs 2 to 6): the initiator MUST do connection recovery (level 2), a close-the-connection logout with reissue (needs level 1, 7.14 paragraph 4), or session recovery, so at level 0 only session recovery is open; either side may escalate to session recovery and the other MUST give it precedence;
      immediate commands are not recoverable across a connection failure. Session errors (7.15): reset or close all
      transport connections, terminate every outstanding request with an appropriate response before a new session, and use
      session reinstatement (6.3.5) if the same I_T nexus is meant.
@@ -219,7 +216,7 @@ paragraph marks are as `rfc_read` returned them. `rfc_errata` (status all) for R
      11.6 are unread and not cited), so a read-only initiator that does not send it must escalate to logout or reset.
    - Timers (7.5): Time2Wait and Time2Retain apply when a full feature connection is taken out of service (7.5.1 defaults to the
      negotiated DefaultTime2Wait and DefaultTime2Retain, 7.5.2 to the values in the Logout Response or Async Message). Under
-     ERL 0 no reassignment is attempted, so they matter only for reinstatement timing.
+     ERL 0 no reassignment is attempted, but Time2Wait still sets the minimum wait before reconnecting (11.9.1 paragraphs 6 and 12) or retrying a logout answered 2 or 3 (11.15.3 paragraph 3).
 4. State diagrams (8.1.2, 8.1.3, 8.3). Initiator connection states: S1 FREE, S2 XPT_WAIT, S4 IN_LOGIN, S5 LOGGED_IN, S6 IN_LOGOUT,
    S7 LOGOUT_REQUESTED, S8 CLEANUP_WAIT; S5, S6 and S7 are the Full Feature Phase (8.1.3 paragraph 8). There is no S3 on the
    initiator (it is "Illegal", 8.1.1). Transition table, row to column (8.1.3 paragraph 11): S1 to S2 T1; S2 to S1 T2, to S4 T4;
@@ -269,15 +266,15 @@ paragraph marks are as `rfc_read` returned them. `rfc_errata` (status all) for R
      RFC 1994 sections 1 to 3 and 4.2 stay unread.
    - Row `auth.chap` therefore gains: secret length floor, reflection check, no challenge reuse, no secret in `Debug`. The
      mutual CHAP row stays a later milestone (PLAN.md), but the reflection rule applies the moment target authentication is
-     offered, so the first milestone must either not offer it or implement the check.
+     offered. Implementing target authentication is itself a MUST (9.2.1 paragraph 1), so deferring it past the first milestone is a conformance gap; not offering it at run time is different from not implementing it.
 6. Appendix B has no octets. Every example is a symbolic message flow (`I-> Login (CSG,NSG=0,1 T=1)` with `AuthMethod=...`,
    `CHAP_A=<A1,A2>`, `CHAP_I=<I>`, `CHAP_C=<C>`, `CHAP_N=<N>`, `CHAP_R=<R>`, and `... iSCSI parameters`), with placeholder
    values and no BHS bytes, no MD5 inputs and no digest, so it gives no test vector. It does give the stage sequence a
    conformance test can use as a scenario: security CSG 0 to operational CSG 1 to full feature NSG 3 with T=1 on the last
    exchange, CHAP initiator-only (paragraphs 83 to 95) and mutual (paragraphs 66 to 82), no security (paragraphs 96 to 98),
-   and the target choosing `AuthMethod=None` (paragraphs 99 to 105). Two examples do not agree with the stage-code text: the
+   and the target choosing `AuthMethod=None` (paragraphs 99 to 105). One example does not agree with the stage-code text: the
    initiator-only CHAP example shows `CSG,NSG=0,1 T=0` in its first request (paragraph 84) although 11.12.3 says the Next Stage
-   value is reserved unless T is 1, and the first Kerberos reply is written `Login` where the others write `Login-PR`
+   value is reserved unless T is 1. Separately, the first Kerberos reply is written `Login` where the others write `Login-PR`
    (the abbreviation `Login-PR` is used by the examples; its expansion was not looked up in this pass). Treat the appendix
    as illustration, as 8 paragraph 4 treats diagrams, and test against 11.12 and 6.3.
 7. CRC-32C vectors, recorded again verbatim from A.4 (all hexadecimal; the CRC row is the digest in transmitted order):
@@ -353,8 +350,7 @@ Facts, from the text just read:
   the Login Phase MUST immediately follow TCP connection establishment and MUST NOT recur on the same connection; an
   initiator that receives any PDU other than a Login Response during login MUST immediately terminate the connection.
 - The first Login Request must carry both InitiatorName and TargetName, except that a Discovery session may omit TargetName
-  (4.2.7.1 paragraph 3). Names up to 223 bytes MUST be accepted (4.2.7.1 paragraph 2); uppercase is prohibited and the
-  stringprep profile of RFC 3722 is to be used to prepare names (4.2.7.1 paragraph 14; RFC 3722 is not read). A target name
+  (4.2.7.1 paragraph 3). Names up to 223 bytes MUST be accepted (4.2.7.1 paragraph 2); uppercase is prohibited and the stringprep profile of RFC 3722 SHOULD be used to prepare names from input that may include uppercase (4.2.7.1 paragraph 14); RFC 3722 1 says the profile MUST be used with iSCSI. A target name
   is not tied to hardware (paragraph 17).
 - Termination (4.2.6): a graceful TCP shutdown SHOULD only be initiated outside the full feature phase; a target MAY drop a
   full feature connection on an exception and SHOULD announce it with an Async Message; cleanup (7.14) is required before
@@ -402,9 +398,7 @@ was also read in full, to compare it with RFC 3722.
 - For ASCII-only names the allowed set is `-`, `.`, `:`, `a` to `z`, `0` to `9`, and upper case entered by a user MUST be
   mapped to lower case (1 paragraphs 6 to 8).
 - Mismatch to settle: RFC 3722 5 says normalization form KC; RFC 7143 4.2.7.2 paragraph 2 says Normalization Form C. Both are
-  current. The profile is the stringprep input rule and the RFC 7143 text is the wire rule, so a receiver that only accepts
-  what 4.2.7.2 describes and rejects anything outside the 6.2 ASCII allowance and the 4.2.7.2 223-byte limit is consistent with
-  both; whether a received name must itself be checked as NFC or NFKC is not decided by either text. Recorded as an open
+  current. The profile is the stringprep input rule and the RFC 7143 text is the wire rule, and a check for form C alone would admit strings that are not NFKC. Whether a received name must itself be checked as NFC or NFKC is not decided by either text. Recorded as an open
   question for the owner, not resolved here. Implementing RFC 3454 tables is a heavy dependency for a client that only sees
   names from a target; 4.2.7.2 paragraph 10 says stringprep need not be implemented if names use only the characters it
   allows, so an initiator may restrict itself to lowercase ASCII, digits, dash, dot and colon on input and treat anything else
@@ -475,7 +469,7 @@ RFC 7564 (current replacement RFC 8264, not read); RFC 3629 is INTERNET STANDARD
   `%xEE-EF` for three, `%xF0 %x90-BF`, `%xF1-F3`, `%xF4 %x80-8F` for four, tail `%x80-BF`. The RFC says the authoritative
   definition is Unicode's, not this grammar (4 paragraph 4).
 - Security (10): validity checks run on the encoded form can be bypassed by illegal sequences (NUL as `C0 80`, `/../` as
-  `2F C0 AE 2E 2F`); encoders must limit to U+10FFFF; canonically equivalent sequences matter for matching and normalization is the
+  `2F C0 AE 2E 2F`); the range should be limited to U+10FFFF to avoid buffer overflow (paragraph 3 warns of the risk; 3 paragraph 2 defines the range); canonically equivalent sequences matter for matching and normalization is the
   remedy (paragraphs 2 to 4).
 - For the rows: `text.keys` must validate UTF-8 on `iSCSI-local-name-value` (6.1) and on names, rejecting overlongs, surrogates,
   and values above U+10FFFF; a hand-written validator can follow the ABNF, and Rust `str::from_utf8` is a valid alternative
@@ -506,7 +500,7 @@ General_Category Cc); RFC 7564 one reported entry (eid 4568, section 3, meaning 
 
 - PRECIS is a post-Stringprep framework for application protocols, restricted to Unicode (8264 1 paragraphs 1 and 4). It was
   written because Stringprep was tied to Unicode 3.2 (8264 1 paragraph 3). It obsoletes RFC 3454, so RFC 3454 is not just
-  superseded by a better description: IDNA2008 has moved off Stringprep and the IETF now expects new work to use PRECIS.
+  superseded by a better description: IDNA2008 has moved off Stringprep and PRECIS is framed as the post-Stringprep approach (paragraph 4).
 - No iSCSI PRECIS profile exists in the text read. The only iSCSI mention is in 8264 5.1 paragraph 2, listing iSCSI among
   application protocols with their own string quirks that already have profiles. Neither RFC 8264 nor RFC 7564 says that the
   RFC 3722 profile is replaced, and the grep for "3722" finds nothing in either. So RFC 7143 and RFC 3722 stay the iSCSI rules
@@ -519,7 +513,7 @@ General_Category Cc); RFC 7564 one reported entry (eid 4568, section 3, meaning 
 - Order of operations (8264 7 paragraph 1): width mapping, additional mapping, case mapping, normalization, directionality, then
   the behavioural rules. Rules may not be idempotent under form KC; an implementation SHOULD reapply them until stable and reject
   if they do not stabilise after three further passes (7 paragraph 9). RFC 3454 2 paragraph 6 gives a different order (map,
-  normalize, prohibit, bidi); the two differ in where case mapping and the check for allowed characters sit. Neither is
+  normalize, prohibit, bidi); case mapping precedes normalization in both, and the difference is where directionality and the allowed-character check sit; 8264 7 paragraph 8 says its order is consistent with Stringprep. Neither is
   prescribed for iSCSI beyond RFC 3722.
 
 ### Still unread
@@ -541,12 +535,12 @@ and 1785 to 1897 (3.6, 3.6.1, 3.6.2 Application-Layer CRC). Not read: 1 (introdu
 
 ### Findings
 
-- Authentication is mandatory to implement and optional to use (2.1 paragraph 16); authentication SHOULD be used (2.1 paragraph 21).
+- IP block storage security as a whole (including IPsec) is mandatory to implement and optional to use (2.1 paragraph 16); authentication SHOULD be used (2.1 paragraph 21).
 - CHAP (2.4.1) repeats RFC 7143 9.2.1 in near-identical words (random secrets up to 128 bits, no secret generation or expansion other
   than random, challenge not reused across directions, secrets never shared between the two roles, the response-equals-own-response
   check). Points that differ from RFC 7143 text already read:
   - Secret under 96 bits: RFC 3723 2.4.1 paragraph 3 says the implementation "MUST NOT continue with the iSCSI login" unless it can
-    verify that IPsec encryption protects the connection. RFC 7143 9.2.1 paragraph 4 says it "SHOULD NOT continue" to send CHAP_R.
+    verify that IPsec encryption protects the connection. RFC 7143 9.2.1 paragraph 4 says it "SHOULD NOT continue" to send CHAP_R, and paragraph 3 says an administrative entity using a secret under 96 random bits MUST enforce IPsec. RFC 3723 2.4.1 paragraph 5 also lets one target secret serve several initiators without the external-server condition of RFC 7143 9.2.1 paragraphs 15 and 16.
     The newer document (RFC 7143, which does not cite this difference) is weaker. Treat RFC 3723's MUST NOT as the stricter reading and
     the plan's default for `auth.chap`; whether to follow RFC 7143's SHOULD is an owner choice, not decided here.
   - 2.4.1 paragraphs 6 to 9: a responder MUST NOT send its CHAP response if the initiator has not authenticated; an exchange where the
@@ -561,7 +555,7 @@ and 1785 to 1897 (3.6, 3.6.1, 3.6.2 Application-Layer CRC). Not read: 1 (introdu
   failing CRC discards the PDU and TCP will not retransmit (paragraph 2). Where IPsec integrity is in place the iSCSI CRC may be
   omitted or recovery logic simplified so that any CRC failure is fatal (3.6.1 paragraph 2; 3.6.2 paragraph 1), and where the stack is
   purely software or a gateway sits in the path the CRC may still be wanted (3.6.2 paragraphs 3 to 6). For a TCP-only initiator with no
-  IPsec, none of the omissions applies: the digests are the only integrity beyond TCP and Ethernet CRC. This bears on D7: negotiating
+  IPsec, none of the IPsec-based omissions applies (3.6.2 paragraph 7 adds that on one segment the CRC is not needed against NIC and network errors): the digests are the only integrity beyond TCP and Ethernet CRC. This bears on D7: negotiating
   `None` is legal (RFC 7143 13.1), but a target that offers CRC32C and no IPsec gives the only per-PDU integrity check, so adding CRC-32C
   to `cryptokit` is a real feature, not a nicety. No change of D7 is made here.
 
@@ -587,7 +581,7 @@ transforms, lines 353 to 439; its content is known only from the summaries in 1.
 - Scope: the document changes only IPsec requirements, not iSCSI itself (1.3 paragraph 1). It does not update RFC 3721 (1.3 paragraph 18),
   which this project cites for SendTargets URLs. It restates RFC 3723's IPsec rules for IPsec v3 (ESPv3 and IKEv2), which SHOULD be
   implemented alongside v2 (1 paragraph 3; 2 paragraph 2).
-- Relevance to `iscsikit`: none of it binds an initiator that has no IPsec. RFC 3723 2.4.1 ties CHAP secrets under 96 bits to IPsec
+- Relevance to `iscsikit`: RFC 7143 9.3.1 to 9.3.3 require a compliant initiator to implement IPsec (MUST; using it is optional, and a front-end device may provide it, 9.3 paragraph 2), so an initiator with no IPsec support is not fully compliant. RFC 3723 2.4.1 ties CHAP secrets under 96 bits to IPsec
   encryption, and this document does not change that. `iscsikit` does not implement IPsec (ESP, IKE); IPsec would be supplied by the
   operating system or a tunnel, and the initiator cannot verify it from inside the TCP stream. The practical consequence for the CHAP
   floor recorded in the eighth pass: with no way to verify IPsec, a secret of 96 bits or more is the only compliant case, so the
@@ -615,8 +609,7 @@ checked each against the report. Every item below is marked **re-read** (I read 
 
 ### RFC 7143 names (4.2.7.3 to 4.2.7.6), re-read
 
-- Three name types: `iqn.`, `naa.`, `eui.` (4.2.7.3 paragraphs 2 to 9). This corrects RFC 3721, which defines only `iqn.` and `eui.` and has
-  no `naa.`; the `naa.` format is in RFC 7143. The text says additional designators may be created in separate RFCs (paragraph 10).
+- Three name types: `iqn.`, `naa.`, `eui.` (4.2.7.3 paragraphs 2 to 9). RFC 3721 gives construction examples for `iqn.` and `eui.` only and leaves the rules to RFC 3720; it has no `naa.`; the `naa.` format is in RFC 7143. The text says additional designators may be created in separate RFCs (paragraph 10).
 - `iqn.`: `iqn.` + `yyyy-mm` date + `.` + reversed domain + optional `:`-prefixed string. The date MUST be a month in which the authority
   owned the domain; four-digit year, two-digit month 01 to 12 and the dash are required (4.2.7.4 paragraph 6). The part after the
   colon is within "the character set and length boundaries that the owner of the domain name deems appropriate" (paragraph 9), so the
@@ -636,7 +629,7 @@ checked each against the report. Every item below is marked **re-read** (I read 
   the port (1 paragraphs 5 to 11). A node has one name for life and any number of addresses that can change (paragraphs 15, 16).
 - Alias: UTF-8, 0 to 255 characters, NUL-terminated; it MUST NOT be used to identify, address or authenticate (2 paragraphs 1 and 2); an alias
   that does not fit or seems invalid is ignored (2.3 paragraph 10). An initiator that does not show aliases can ignore a TargetAlias (2.2
-  paragraph 9). A read-only initiator therefore never needs the alias.
+  paragraph 9). A read-only initiator need not display an alias, but it must still understand the TargetAlias key (6.2 paragraph 18), and a configured InitiatorAlias SHOULD be sent (13.7).
 - Appendices B and C: **reported** only (proxies and firewalls, names and security identifiers). Reported points: a target behind a port
   redirector returns a domain name, not an IP, in SendTargets (B.1); after authentication the installation must check authorization (C).
 
@@ -650,11 +643,10 @@ checked each against the report. Every item below is marked **re-read** (I read 
 - 9.2.2: the SRP prime modulus MUST be at least 768 bits and the allowed groups are in RFC 3723 (re-read). SRP is optional in
   RFC 3723 2.4.2 and this project does not plan it (`auth.chap` covers CHAP only).
 - RFC 7146 2.2, re-read: 3DES CBC and AES CTR become MAY; AES CBC MUST with 128-bit keys; AES GCM SHOULD when IKEv2 is supported; NULL encryption
-  MUST. Irrelevant to an initiator without IPsec.
+  MUST. These are IPsec requirements, which RFC 7143 9.3 places on compliant implementations.
 - RFC 3723 3.3 to 3.5, 5.8.2 and 5.8.3, re-read. 3.5 paragraph 4: receipt of an IKE Phase 2 delete MUST NOT be read as a reason to tear down the
   iSCSI connection if no Logout has run. 3.3 paragraph 2: IKE completes before the initiator contacts TCP port 3260. 5.8.2 paragraph 3: with
-  dynamically addressed hosts, group pre-shared keys and Main Mode, the responder is not authenticated unless application-layer authentication
-  such as iSCSI login runs, and an attacker with the group key could mount a dictionary attack on CHAP. 5.8.3 paragraphs 6 to 8: IP block storage
+  dynamically addressed hosts, group pre-shared keys and Main Mode, the responder is not authenticated unless application-layer mutual authentication (such as iSCSI login with target authentication) runs, and an attacker with the group key could mount a dictionary attack on CHAP. 5.8.3 paragraphs 6 to 8: IP block storage
   implementations MUST keep sockets exclusive on a multi-user OS and MUST protect login credentials from unauthorized access. These last two bind
   `iscsikit`: no credential in the tree or arguments (already a project rule) and the CHAP secret read from a protected source. Nothing in these
   sections says what an initiator without IPsec does; no rule found forbids login without it.
@@ -698,11 +690,10 @@ against `rfc_read` before a row relies on any item.
 
 - Appendix D.2 to D.4 (reported): at ERL 0, D.2.2 paragraph 2 (corrected by the second reader) Recover-Data-if-Possible sets reason "Protocol Service CRC error", clears the missing-PDU list and builds an abort only if TCB.StatusXferd is not TRUE; the link from a Data-In digest error to this routine was inferred, not read, and the D.2.2 callers were not read; D.3.2
   sends a Status SNACK only at ERL above 0 and at ERL 0 sets PerformConnectionCleanup with a cleanup timer of 0; Retransmit-Command does nothing at ERL 0;
-  Status-Expect-Timeout at ERL 0 sends a Status SNACK only if InitiatorProactiveSNACKEnabled is set and the connection is LOGGED_IN, and at ERL above 0 sends a NOP-Out, not a SNACK (D.3.2 items confirmed by a second reader); D.4.2 asynchronous events lead to cleanup timers; reissue on a new
-  connection is ERL 2 only. The peer said the Appendix D introduction and D.1 were not re-read by the subagent either.
-- 9.4 paragraphs 6, 8, 9 (confirmed by a second reader): an implementation MUST provide an administrative way to disable sending the X#NodeArchitecture key, SHOULD provide a verbosity level,
+  Status-Expect-Timeout at ERL 0 sends a Status SNACK only if InitiatorProactiveSNACKEnabled is set and the connection is LOGGED_IN, and at ERL above 0 sends a NOP-Out, not a SNACK (D.3.2 items confirmed by a second reader); D.4.2 asynchronous events lead to cleanup timers; reissue on a new connection has no ERL test in D.4.2 (section 7 ties connection recovery to level 2). The peer said the Appendix D introduction and D.1 were not re-read by the subagent either.
+- 9.4 paragraphs 6, 8, 9 (confirmed by a second reader): an implementation of this key MUST provide an administrative way to disable sending the X#NodeArchitecture key, SHOULD provide a verbosity level,
   and MUST require administrator rights to display logged values; paragraph 10 adds a SHOULD to allow disabling disk logging and keeping logs for a fixed time.
-- 9.5 paragraph 1 (confirmed by a second reader): iSCSI applies no access control to SCSI operations, so a read-only initiator gets read-only only by never building write or task-management PDUs.
+- 9.5 paragraph 1 (confirmed by a second reader): iSCSI applies no access control to SCSI operations, and the design inference is that a read-only initiator is read-only only because it never builds write or task-management PDUs.
   This matches D5 in `AGENTS.md`.
 - 10: 10.1.1 paragraph 2 (corrected): the SHOULD is on a stable presentation of SCSI initiator ports, and conservative ISID reuse is only the suggested means; 10.1.2 paragraph 4 (corrected):
   rediscovery after an unexpected session end is lowercase "should", not RFC 2119; 10.6 paragraph 4 state-changing commands MUST be non-immediate (confirmed by a second reader). 10.3 (timeouts relate to the NOP round
@@ -757,3 +748,13 @@ RFC 3454 tables, T10 SAM, SPC and SBC. No decision D4 to D8 was taken.
 RFC 3454 A.1 and B.2 in full, appendix D; RFC 7143 Appendix E.2 by me; RFC 3723 1, 2.2, 2.3, 2.5, 2.6, 4, 6 and appendices; RFC 8264 4, 5.2, 5.3, 6, 8 to 14. T10 SAM, SPC and SBC remain
 absent. No row is closed and no decision D4 to D8 was taken.
 
+## Review pass (2026-12-25)
+
+Four read-only subagents checked this file and `ROADMAP.md` against the RFC text. I re-read the main findings (SendTargets records, 7.3, 7.9, 7.14, 9.2.1,
+9.3.1, 11.9.1, 11.15.3, 11.19.1, 13.14, 4.2.7.1, RFC 1994 4.1) and corrected the statements above in place; the other corrections and the added anchors rest
+on the reviewers' quotations. Each reviewer listed what it did not check, so this is not a full audit.
+
+- Precedence: RFC 3723 3.5 paragraph 4 says MUST NOT tear down on an IKE delete and RFC 7143 9.3.3 paragraph 14 says SHOULD NOT; RFC 7143 9.3 paragraph 3 makes RFC 7146
+  govern on a discrepancy.
+- Reading the A.4 PDU vector as a header digest is my inference: A.4 prints only a PDU and "CRC:".
+- Still-unread lists above dropped some items over time: RFC 7143 9.2.3, RFC 3723 3.2 (read by a subagent only) and the rest of RFC 3723 5.
