@@ -18,6 +18,7 @@ returned the section; "sections to be read" means the row's detail must be check
 | M3 | Initiator session carrying read commands | sess.cmdsn, sess.read, sess.sense, sess.logout, hostile.sweep |
 | M4 | TCP adapter, CLI and `ByteSource` adapter | net.tcp3260, cli.bin, disk.bytesource |
 | M5 | Real-target verification on a target the owner names | live.target |
+| Later | Target authentication | auth.mutual |
 
 ## Obligations
 
