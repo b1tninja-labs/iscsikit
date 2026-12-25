@@ -761,3 +761,7 @@ on the reviewers' quotations. Each reviewer listed what it did not check, so thi
   `ROADMAP.md` initiator duties no row stated (6.4, 7.3 gap plugging, 7.7, 7.11, 7.15 with 6.3.5, 12, 13.23, 4.2.4, 11.13.5), dropped 13.14 from
   `sess.read`, and replaced a `hostile.sweep` citation of an `AGENTS.md` invariant that does not exist. The sections this round used were not
   all re-read in full.
+- Third round, same day, again from the local mirror: corrected rows that overstated 6.4, 7.11, 7.15, 7.3 and 12; added duties from 7143 9.2, 11.4, 11.7,
+  11.12 and RFC 3723 5.8.3, and a row `auth.mutual`. Also covers the 7.8 data-digest duty omitted above. In RFC 8264 section 1, the statement that IDNA2008
+  no longer uses Stringprep is paragraph 3 and the "post-Stringprep" framing is paragraph 4. A reviewer found no errata entries for RFC 7143, 7144, 3723,
+  1994 or 3722 in the mirror database. The R2T rule and the no-fallback rule are design choices, not RFC text.
