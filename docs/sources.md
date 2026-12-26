@@ -765,3 +765,17 @@ on the reviewers' quotations. Each reviewer listed what it did not check, so thi
   11.12 and RFC 3723 5.8.3, and a row `auth.mutual`. Also covers the 7.8 data-digest duty omitted above. In RFC 8264 section 1, the statement that IDNA2008
   no longer uses Stringprep is paragraph 3 and the "post-Stringprep" framing is paragraph 4. A reviewer found no errata entries for RFC 7143, 7144, 3723,
   1994 or 3722 in the mirror database. The R2T rule and the no-fallback rule are design choices, not RFC text.
+
+## Read for write support (2026-12-25)
+
+The owner's D5 decision (relayed; `PLAN.md`, Writes) makes earlier statements in this file that writes are out of scope, or that the initiator
+never builds write PDUs, historical. Read through `primarysource` this pass, errata none for RFC 7143 (`rfc_errata`, status all):
+4.2.2.4, 4.2.5.2, 7.3, 7.8, 7.11, 10.6, 11.7.1, 11.7.4, 11.7.5, 11.8, 13.10 to 13.14, 13.17, 13.18 in text; 11.3, 11.5, 11.6, 11.7, 4.2.2.1
+and 4.2.3 in the normative view only (statements with requirement words), so their other prose is unread.
+
+- An initiator MUST honour an R2T for a valid outstanding command and deliver all requested data (4.2.5.2 paragraph 8); its action for an R2T
+  outside the command bounds is unspecified, so treating it as an error is this project's choice. R2Ts within a task are fulfilled in order (11.8).
+- With `ImmediateData=No` and `InitialR2T=Yes` no unsolicited data is sent (13.11 paragraph 6).
+- On a command timeout, an initiator that intends to continue the session MUST abort by task management or a "close the connection" logout (7.11 paragraph 2).
+- Not stated in what was read: a Target Transfer Tag value for unsolicited Data-Out. Read 11.7 in full before `sess.write_unsolicited`.
+

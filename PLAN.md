@@ -1,4 +1,4 @@
-# iscsikit plan: iSCSI initiator: PDUs, login, discovery, read-only LUN access
+# iscsikit plan: iSCSI initiator: PDUs, login, discovery, LUN access read-only by default
 
 Written 2026-12-19 as a plan-level project from the storage-protocols split memo (`docs/design-memo.md`). Nothing here is built:
 there is no `Cargo.toml` yet, so no command in this directory will run. Wave: 2. The deliverable of this stage is
@@ -20,13 +20,30 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 ## What is deliberately not built
 
 - A target (server).
-- Writes (owner decision D5), error recovery above level 0, multiple connections per session, iSNS (RFC 4171), IPsec (RFC 7146).
+- Error recovery above level 0, multiple connections per session, iSNS (RFC 4171), IPsec (RFC 7146).
 - iSER and other RDMA transports; iSCSI boot.
+- Bidirectional commands. Unsolicited write data (immediate data or unsolicited Data-Out) and task management are later rows, not exclusions.
 - Mutual CHAP in the first milestone; it is a later row.
+
+## Writes (owner decision D5, decided)
+
+Relayed on 2026-12-25 by the planning session, which reports the owner saying of `smbkit` "we do want write support" on terms that session had
+proposed (the codec encodes writes as the protocol defines them; client and CLI read-only by default, writes explicitly enabled), and then, asked
+"Should write support also cover iSCSI disks?", answering "iSCSI too". This session did not hear it from the owner directly. It approves plan text,
+not code, a push or a live connection.
+
+- The codec covers the write PDUs (Data-Out, R2T). The session and CLI refuse to issue a write unless the caller enables writes explicitly.
+- The first write milestone (M6) sends only solicited data: it offers `ImmediateData=No` and `InitialR2T=Yes`, so every byte answers an R2T.
+  This is the plan's choice of the smallest conforming path, not an RFC requirement.
+- A write whose outcome is unknown (timeout or lost connection) is reported as unknown and never reissued automatically (design choice).
+- Command timeout in M6 is handled by closing the connection, which RFC 7143 7.11 allows in place of task management.
+- Write CDBs come from `scsikit`, whose plan was a read-only subset and which is blocked on T10 sources; durability (cache flush) is a SCSI matter
+  for it too. `diskkit::ByteSource` is read-only, so writes go through `iscsikit`'s own API.
+- With writes, the digest decision (D7) protects data being changed, not only data being read.
 
 ## Owner decisions that touch this project
 
-Decided by the owner on 2026-12-19 (relayed by the planning session): D1, extract `gsskit` from `rdpkit`; D2, Rust; D3, the names stay as named (still unchecked on crates.io, PyPI and GitHub, and nothing is reserved). D1 touches `iscsikit` only in that CHAP (MD5, RFC 1994) needs no `gsskit`, so the project does not wait for it. Still open: D4 to D8. The list below is the original wording of the decisions; read D1 to D3 as decided.
+Decided by the owner on 2026-12-19 (relayed by the planning session): D1, extract `gsskit` from `rdpkit`; D2, Rust; D3, the names stay as named (still unchecked on crates.io, PyPI and GitHub, and nothing is reserved). D1 touches `iscsikit` only in that CHAP (MD5, RFC 1994) needs no `gsskit`, so the project does not wait for it. Still open: D4 and D6 to D8 (D5 is decided, above). The list below is the original wording of the decisions; read D1 to D3 as decided.
 
 D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
 name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
