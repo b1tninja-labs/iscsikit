@@ -42,7 +42,7 @@ not code, a push or a live connection.
 
 ## Owner decisions that touch this project
 
-Decided by the owner on 2026-12-19 (relayed by the planning session): D1, extract `gsskit` from `rdpkit`; D2, Rust; D3, the names stay as named (still unchecked on crates.io, PyPI and GitHub, and nothing is reserved). D1 touches `iscsikit` only in that CHAP (MD5, RFC 1994) needs no `gsskit`, so the project does not wait for it. Still open: D4 and D6 to D8 (D5 is decided, above). The list below is the original wording of the decisions; read D1 to D3 as decided.
+Decided by the owner on 2026-12-19 (relayed by the planning session): D1, extract `gsskit` from `rdpkit`; D2, Rust; D3, the names stay as named (still unchecked on crates.io, PyPI and GitHub, and nothing is reserved). D1 touches `iscsikit` only in that CHAP (MD5, RFC 1994) needs no `gsskit`, so the project does not wait for it. Still open: visibility and remotes (D4; the licence is decided, Apache-2.0) and D6 to D8 (D5 is decided, above). The list below is the original wording of the decisions; read D1 to D3 as decided.
 
 D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
 name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
@@ -50,5 +50,5 @@ used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryp
 in `docs/design-memo.md`. No decision was taken for the owner.
 
 **Observed 2026-12-27:** the repository has an `origin` on GitHub (`b1tninja-labs/iscsikit`), visibility public, last pushed 2026-12-21, with no licence
-file. This session did not create or push it. D4 (licence, visibility, remotes) is not recorded as decided.
+file. This session did not create or push it. The licence part of D4 was decided on 2026-12-27: the owner chose Apache-2.0 (`LICENSE`). Visibility and remotes are not recorded as decided.
 
