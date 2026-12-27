@@ -18,7 +18,7 @@ Rust, sans-I/O core, a separate `std` adapter and a CLI, following `rdpkit`, `dn
 
 ## What is deliberately not built
 
-- A target (server).
+- A general-purpose storage server. A target role for serving fake devices is planned, below.
 - Error recovery above level 0, multiple connections per session, iSNS (RFC 4171), an IPsec or IKE implementation (RFC 7146; an optional use of Windows IPsec is planned, below).
 - iSER and other RDMA transports; iSCSI boot.
 - Bidirectional commands. Unsolicited write data (immediate data or unsolicited Data-Out) and task management are later rows, not exclusions.
@@ -92,6 +92,46 @@ proposals.
   plan does not do that.
 - Open: which privileges the calls need (the pages read are silent).
 - Not planned: the same option on Linux or other systems (no per-socket equivalent for unprivileged programs has been confirmed or looked for here).
+
+## Target role: serving fake devices (planned)
+
+Relayed on 2026-12-27 by the planning session: the owner said Windows' built-in iSCSI initiator "sounds like an interersting opportunity to serve fake
+devices" (their spelling) and, asked "Plan an iSCSI target that serves fake devices?", answered "Plan it". This session did not hear it from the owner
+directly. This lifts the earlier "A target (server)" exclusion for planning. It approves plan text, not code, a push, a listening socket, a connection
+or a change to any machine.
+
+**Split.** `iscsikit` gets the iSCSI target role (feature `target`, sans-I/O; a listener in `iscsikit-std`). It hands each command's CDB, LUN and data
+to a device supplied by the caller. `scsikit` gets the device that answers: see its `PLAN.md`, Device side. The first peer of interest is Windows'
+built-in initiator.
+
+**Uses:** serving disk images read-only, generated contents, and fault injection.
+
+**What can be planned from RFC 7143 (milestone M9):** login and negotiation as the target, CHAP as the authenticator (and target authentication),
+discovery sessions with SendTargets, command and status numbering, Data-In, R2T and Data-Out, carriage of status and sense data, task management,
+NOP, logout, Reject, and error recovery level 0. Faults below SCSI need nothing else: a delayed or missing reply, a dropped connection, a Reject, a
+refused login.
+
+**What is blocked on T10 (absent):** every answer that is SCSI's: the INQUIRY and capacity data, LUN reporting and LUN encoding, CDB formats, sense data
+and what LOGICAL UNIT RESET does (RFC 7143 refers to SAM). So a target built from M9 alone can log in and
+list targets but cannot present a disk. Bad sectors, not-ready, and a wrong or changing size are SCSI answers and wait with them.
+
+**Windows' initiator:** Microsoft Learn pages searched on 2026-12-27 state the default port 3260 and the choices none, one-way CHAP and mutual CHAP.
+None states which device types it accepts, which commands or VPD pages a target must answer, sector sizes, read-only behaviour or a CHAP secret
+length. Only a live test can settle these, and that test is the owner's to run or authorise, since adding a target portal changes the machine.
+
+**Terms.**
+
+- The library allows what the protocol uses; restrictions are the caller's to turn on. Login without authentication is offered only if configured.
+- Devices are read-only by default; accepting writes is enabled explicitly (decision D5).
+- `iscsikit-cli` listens only on an address the caller names; it has no default (design choice). Whether Windows connects to a target on the same
+  machine is not established.
+- A listener reads input from untrusted peers: every length is bounded before use, as for the initiator.
+- **Gaps:** RFC 7143 requires a target to implement IPsec, which this plan does not (the Windows IPsec option is planned for the initiator only);
+  RFC 7143 13.1 requires CRC32C digests of every target, which this plan lacks until D7. Until SAM is read, LOGICAL UNIT RESET, which is mandatory, is refused.
+
+**Images.** Serving an image needs only its bytes, through a byte source the caller supplies (`diskkit::ByteSource` in the adapter). Presenting a
+directory or a `udfvol` or `iso9660` tree as a disk would need something to write a filesystem image, which nothing here is planned to do. An
+optical-drive device type needs the MMC standard, which is not available, so it is not planned.
 
 ## Owner decisions that touch this project
 

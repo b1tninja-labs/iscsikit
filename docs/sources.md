@@ -831,3 +831,17 @@ Read by the same fetch subagent, not by this session. Each page showed `updated_
   name, the order relative to `WSASetSocketSecurity`.
 - Not read: the Secure Socket Extensions overview pages (no link was found to them).
 
+## Read for the target role (2026-12-27)
+
+- Through `primarysource`, RFC 7143: requirement statements of 6, 11.5, 11.6, 11.7, 11.17; text of 11.4.7, Appendix C, and 4.2.2 up to the start of
+  4.2.2.3.4 paragraph 3. RFC 7143 9 (requirement statements, read the same day for the IPsec option).
+- Rows also cite sections read in earlier passes for the initiator side (11.3, 11.4, 11.8, 11.14, 11.15, 11.18, 11.19, 12.1.3, 13); they have not been
+  re-read for the target's duties. 7 and 15 have not been re-read for this.
+- Microsoft Learn, read by a fetch subagent, not by this session: the iSCSI PowerShell module pages (`New-IscsiTargetPortal`,
+  `Set-IscsiChapSecret`), the iSCSI Target Server overview, the storage driver index and the storage class driver introduction. They state port 3260
+  and the authentication choices; nothing on device types, commands, VPD pages, sector sizes, read-only disks or CHAP length. Four guessed addresses,
+  including an initiator overview page, returned 404. Not searched further: hardware certification requirements.
+- Read while checking a reviewer's findings on the rows: requirement statements of 11.13 and 11.14; text of 4.3, 7.3, 7.7, 13.11. The reviewer (a
+  subagent) reported no errata for RFC 7143; other findings it cited from 4.2, 6, 9.2.1, 11 and 13 were applied without a second reading by this session.
+- The statement that an optical-drive device type needs the MMC standard is general knowledge, not read from any source here.
+
