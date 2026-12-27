@@ -819,3 +819,15 @@ showed `updated_at` 2024-02-22.
 
 RFCs through `primarysource`: RFC 7143 9 (requirement statements); RFC 7146 1 (text), 3 and 4 (requirement statements).
 
+## Read for naming the IPsec peer (2026-12-27)
+
+Read by the same fetch subagent, not by this session. Each page showed `updated_at` 2024-02-22.
+
+- `.../win32/api/mstcpip/ns-mstcpip-socket_peer_target_name`, `-socket_security_query_template`; `nf-ws2tcpip-wsasetsocketpeertargetname` again.
+- Stated: the name is for a client to securely identify the peer to be authenticated, to prevent trusted man-in-the-middle attacks; on Windows Vista
+  and Server 2008 it should refer to the peer computer principal; set before `WSAConnect` (error `WSAEISCONN` on a connected socket); peer token
+  handles are returned only for a nonzero `PeerTokenAccessMask`.
+- Not stated: the name's format, the authentication method, behaviour on a mismatch, valid access masks, any rule for comparing a peer token with the
+  name, the order relative to `WSASetSocketSecurity`.
+- Not read: the Secure Socket Extensions overview pages (no link was found to them).
+

@@ -82,8 +82,15 @@ proposals.
 - Unchanged unless the owner says otherwise: the CHAP secret minimum (`auth.chap` aborts under 96 bits; RFC 7143 9.2.1 would allow a shorter secret
   once IPsec encryption is verified, which this plan does not use), and SLP `auth-*` attributes stay unused. The option covers the iSCSI TCP
   connection, not SLP traffic.
-- Open: whether to require a peer target name (`WSASetSocketPeerTargetName`, which Microsoft documents as preventing trusted man-in-the-middle
-  attacks) rather than accept any peer the policy authenticates; which privileges the calls need (the pages read are silent).
+- Requiring a named peer is opt-in (relayed on 2026-12-27 by the planning session: asked "Let the client optionally require a named IPsec peer?", the
+  owner answered "Add it as opt-in"). With no name, any peer the Windows policy authenticates is accepted. With a name, the crate sets it with
+  `WSASetSocketPeerTargetName` before `WSAConnect`; if that call fails, there is no connection. The same name is required of every connection of the
+  run, so a redirect to another computer is meant to fail (design choice). Microsoft says the name should be the peer computer's principal.
+- **Not established:** that a wrong name is refused. The pages read do not give the name's format, the authentication methods it applies to, what
+  happens on a mismatch or which call reports it. Until a live test shows a wrong name refused (`ipsec.live`), the output says the name was requested,
+  not that the peer was verified. The query can return a token for the peer computer, but no page read says how to compare it with the name, so the
+  plan does not do that.
+- Open: which privileges the calls need (the pages read are silent).
 - Not planned: the same option on Linux or other systems (no per-socket equivalent for unprivileged programs has been confirmed or looked for here).
 
 ## Owner decisions that touch this project
