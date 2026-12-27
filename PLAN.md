@@ -6,7 +6,7 @@ the decisions and the obligation matrix in `ROADMAP.md`.
 
 ## Scope
 
-A Rust workspace. `iscsikit` is the RFC 7143 PDU codec, text-key login negotiation, CHAP (RFC 1994) and no-auth, SendTargets discovery, and a sans-I/O initiator session carrying `scsikit` commands; `iscsikit-std` (planned) is the TCP adapter on the iSCSI port; a feature gives a LUN as a `diskkit::ByteSource`, so a LUN carries a partition table that `diskkit` reads and an NTFS volume that `ntfskit` reads. The standard in force is RFC 7143, which obsoletes RFC 3720.
+A Rust workspace. `iscsikit` is the RFC 7143 PDU codec, text-key login negotiation, CHAP (RFC 1994) and no-auth, SendTargets discovery, optional SLPv2 discovery (feature `slp`, below), and a sans-I/O initiator session carrying `scsikit` commands; `iscsikit-std` (planned) is the TCP adapter on the iSCSI port; a feature gives a LUN as a `diskkit::ByteSource`, so a LUN carries a partition table that `diskkit` reads and an NTFS volume that `ntfskit` reads. The standard in force is RFC 7143, which obsoletes RFC 3720.
 
 ## Language
 
@@ -39,6 +39,23 @@ not code, a push or a live connection.
 - Write CDBs come from `scsikit`, whose plan was a read-only subset and which is blocked on T10 sources; durability (cache flush) is a SCSI matter
   for it too. `diskkit::ByteSource` is read-only, so writes go through `iscsikit`'s own API.
 - With writes, the digest decision (D7) protects data being changed, not only data being read.
+
+## SLP discovery (optional feature `slp`)
+
+Relayed on 2026-12-27 by the planning session: asked "Plan SLP as an optional iscsikit feature?", the owner answered "Plan it there". This session did
+not hear it from the owner directly; `lankit`'s `PLAN.md` records the same decision (its D8). It approves plan text, not code, a push or network traffic.
+
+- A Cargo feature `slp`, off by default, finds iSCSI targets with SLPv2 (RFC 4018 over RFC 2608) beside SendTargets. `iscsikit` is the user agent only:
+  it never registers or advertises anything. iSNS stays excluded.
+- `iscsikit` holds the SLP messages, the iSCSI service URL and the user-agent state sans-I/O. `lankit` owns the sockets and timers and calls it. The
+  library does not depend on `lankit`; the CLI may.
+- What SLP returns is a candidate, not a trusted target. The library never logs in to one on its own (design choice).
+- `iscsikit` does not implement IPsec, so it neither uses nor relies on the `auth-name`, `auth-addr`, `auth-cred` and `boot-list` attributes obtained by
+  SLPv2 (RFC 4018 6.1 paragraph 3 forbids using them without IPsec).
+- Open: whether a query may filter on `auth-name` (RFC 4018 5.2 shows such queries; 6.1 paragraph 3 forbids using the attribute without IPsec, and
+  whether a filter is a use is not stated). The plan sends no `auth-*` predicate until decided.
+- Known gap: RFC 4018 6.1 and RFC 3723 expect IPsec for IP storage clients. This adds to the IPsec non-conformance the plan already has.
+- IPv6 SLP (RFC 3111) has not been read and is not planned yet.
 
 ## Owner decisions that touch this project
 

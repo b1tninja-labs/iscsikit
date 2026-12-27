@@ -785,3 +785,20 @@ Three subagents reviewed the write rows; I re-read 4.2.5.3, 6.3.5, 7.9, 11.14.1 
 The R2T statement above holds only for a command that sends data and an R2T within its bounds (4.2.5.2 paragraph 8). A Target Transfer Tag of 0xffffffff
 means none is supplied (11.7.4 paragraph 3), which answers the open note on unsolicited Data-Out, though 11.7 has not been read in full.
 
+## Read for SLP discovery (2026-12-27)
+
+Read through `primarysource`. Status: RFC 4018 current, Proposed Standard, updated by RFC 7146, no errata; RFC 2608 current, Proposed Standard,
+updates RFC 2165, updated by RFC 3224, one verified editorial erratum (eid 4290, section 4.1 cross-reference).
+
+- In text: RFC 4018 4 (all subsections), 5, 6, 6.1. RFC 2608 4 (all), 6 (all), 7, 8 (all), 9.1, 11 (all), 12.2 (all), 13. RFC 3723 2.5.3.
+- Requirement statements only: RFC 2608 17 (none found), RFC 7146 3 (IPsec; a search of RFC 7146 for 4018 and SLP found only the update and reference entries).
+- Not read: RFC 2608 1 to 3, 5, 9.2 to 9.4, 10, 12.1, 12.3 to 12.5, 14 to 16, appendices; RFC 3111 (IPv6); RFC 3224; the service template and
+  `service:` URL scheme RFCs that RFC 2608 cites; the rest of RFC 3723 2.5.
+- Facts the rows rest on: UAs and SAs supporting the iSCSI target template MUST implement SLP over TCP (4018 4.1 paragraph 19). UAs MUST support
+  SrvRqst, SrvRply and DAAdvert (2608 8 paragraph 6). A negative cache for authentication failures is a MUST (4018 6 paragraph 4; 3723 2.5.3
+  paragraph 3, where security is not implemented). 4018 6 paragraph 4 also requires IP address and DNS domain limits, described there as configuration
+  of each target. A service URL carries host, port, iSCSI name and optional identity; portal group and alias are attributes, which need the optional
+  Attribute Request (2608 10, unread), so they are not planned.
+- Unclear: the URL grammar in 4018 5.2 writes `iscsi-name = iscsi-char` with no repetition, though the text means a whole name. A port omitted from the
+  URL has no default stated in what was read.
+
