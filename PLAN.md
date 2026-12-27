@@ -53,8 +53,11 @@ not hear it from the owner directly; `lankit`'s `PLAN.md` records the same decis
 - `iscsikit` does not implement IPsec (the Windows option below covers only the iSCSI connection), so it neither uses nor relies on the `auth-name`, `auth-addr`, `auth-cred` and `boot-list` attributes obtained by
   SLPv2 (RFC 4018 6.1 paragraph 3 forbids using them without IPsec).
 - Open: whether a query may filter on `auth-name` (RFC 4018 5.2 shows such queries; 6.1 paragraph 3 forbids using the attribute without IPsec, and
-  whether a filter is a use is not stated). The plan sends no `auth-*` predicate until decided.
+  whether a filter is a use is not stated). The plan sends no `auth-*` or `boot-list` predicate until decided.
 - Known gap: RFC 4018 6.1 and RFC 3723 expect IPsec for IP storage clients. This adds to the IPsec non-conformance the plan already has.
+- More gaps: RFC 4018 6 paragraph 4 also requires IP address range and DNS domain limits, which are not planned (read here as configuration of targets);
+  RFC 2608 9.2 requires every SLP agent to implement DSA, and this plan verifies no SLP signatures (RFC 4018 6.1 makes SLPv2 authentication optional
+  to implement and use for IP storage).
 - IPv6 SLP (RFC 3111) has not been read and is not planned yet.
 
 ## Windows IPsec option (feature `windows-ipsec`)
@@ -76,16 +79,20 @@ proposals.
   can override what the program asks for. `iscsikit` creates no policy, takes no user name or password for it, and changes no machine setting.
 - **No conformance claim.** The query result does not say which IKE version or algorithms were used, and the pages read do not say whether the socket
   API uses tunnel or transport mode. RFC 7143 9.3 and RFC 7146 set requirements on both (IPsec v2 with ESP in tunnel mode is a MUST for an
-  implementation). The documented default policy lists 3DES and `DH_GROUP_2` proposals among others, while RFC 7146 dropped the 3DES requirement and
-  RFC 7143 9.3.3 says a group of at least 2048 bits SHOULD be offered in all proposals. So the option is reported as "the operating system says the
+  implementation). The policy documented for a NULL settings argument lists 3DES and `DH_GROUP_2` proposals among others, while RFC 7146 dropped the 3DES requirement and
+  RFC 7143 9.3.3 says a group of at least 2048 bits SHOULD be offered in all proposals (that the plan's explicit settings get the same proposals is an
+  inference). So the option is reported as "the operating system says the
   connection is secured and encrypted", never as RFC 7143 IPsec compliance.
-- Unchanged unless the owner says otherwise: the CHAP secret minimum (`auth.chap` aborts under 96 bits; RFC 7143 9.2.1 would allow a shorter secret
-  once IPsec encryption is verified, which this plan does not use), and SLP `auth-*` attributes stay unused. The option covers the iSCSI TCP
+- The flags are checked once, after the connection is established. No page read says they hold afterwards, or how an administrative policy (an
+  exemption, say) interacts with the request for no cleartext. The plan does not use WFP to query or watch the policy.
+- Unchanged unless the owner says otherwise: the CHAP secret minimum (`auth.chap` aborts under 96 bits; RFC 7143 9.2.1 allows a shorter secret only
+  under IPsec encryption meeting 9.3.2, which the query cannot show), and SLP `auth-*` and `boot-list` attributes stay unused. The option covers the iSCSI TCP
   connection, not SLP traffic.
 - Requiring a named peer is opt-in (relayed on 2026-12-27 by the planning session: asked "Let the client optionally require a named IPsec peer?", the
-  owner answered "Add it as opt-in"). With no name, any peer the Windows policy authenticates is accepted. With a name, the crate sets it with
+  owner answered "Add it as opt-in"). With no name, whatever peer the Windows policy accepts is accepted: the documented default policy lists `IKE_ANONYMOUS` and
+  `Null-Root-Config` methods and the query flags say nothing about who the peer is, so the output never says it was authenticated. With a name, the crate sets it with
   `WSASetSocketPeerTargetName` before `WSAConnect`; if that call fails, there is no connection. The same name is required of every connection of the
-  run, so a redirect to another computer is meant to fail (design choice). Microsoft says the name should be the peer computer's principal.
+  run, so a redirect to another computer is meant to fail (design choice). Microsoft says, of Vista and Server 2008, that the name should refer to the peer computer principal.
 - **Not established:** that a wrong name is refused. The pages read do not give the name's format, the authentication methods it applies to, what
   happens on a mismatch or which call reports it. Until a live test shows a wrong name refused (`ipsec.live`), the output says the name was requested,
   not that the peer was verified. The query can return a token for the peer computer, but no page read says how to compare it with the name, so the

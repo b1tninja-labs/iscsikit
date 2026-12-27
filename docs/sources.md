@@ -845,3 +845,10 @@ Read by the same fetch subagent, not by this session. Each page showed `updated_
   subagent) reported no errata for RFC 7143; other findings it cited from 4.2, 6, 9.2.1, 11 and 13 were applied without a second reading by this session.
 - The statement that an optical-drive device type needs the MMC standard is general knowledge, not read from any source here.
 
+## Review of the SLP, IPsec and target rows (2026-12-27)
+
+Three subagents reviewed the rows and their findings were applied. Read by this session while applying them: RFC 2608 9.2 (requirement statements),
+RFC 3723 2.5.1 paragraphs 12 to 15, RFC 7143 11.4.11, 13.24, 13.25. Taken from the reviewers without a second reading: RFC 2608 6 and 8 details,
+RFC 7143 4.2.3.3, 6.3.1, 11.6.1, 11.12, RFC 1994 4.1, and the Microsoft Learn statements about the default policy's authentication methods (a reviewer
+fetched the pages directly). RFC 2608 6 paragraph 2 also requires a user agent to interpret SAAdverts.
+
