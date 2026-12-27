@@ -6,7 +6,8 @@ decisions in `PLAN.md` (language, name, authentication provider, licence).
 
 - No protocol number, field, layout or section from memory: use the `primarysource` tools and record what was read in
   `docs/sources.md`. If a document is absent, say so and stop; do not guess.
-- Read-only by construction: no write-capable request type is added without the owner's word (decision D5).
+- Read-only by default: writes are wanted (decision D5, `PLAN.md`, Writes). The codec encodes them as the protocol defines; the client
+  and CLI issue one only when the caller enables writes explicitly, and a write with an unknown outcome is never reissued automatically.
 - No credentials in the tree or in arguments. No connection to a real host without the owner naming it.
 - Never run a formatter or linter from `D:\code`. Stage named paths. Commit with the git-config identity and no AI trailer.
 - `D:\code\AGENTS.md` still applies.
