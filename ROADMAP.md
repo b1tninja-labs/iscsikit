@@ -20,6 +20,7 @@ returned the section; "sections to be read" means the row's detail must be check
 | M5 | Real-target verification on a target the owner names | live.target |
 | M6 | Writes, explicitly enabled, solicited data only | write.optin, cli.write, sess.write, sess.r2t, sess.write_errors, live.write |
 | M7 | Optional SLPv2 discovery (feature `slp`) | slp.codec, slp.url, slp.query, slp.converge, slp.da, slp.tcp, slp.untrusted, slp.cli |
+| M8 | Optional Windows IPsec on the iSCSI connection (feature `windows-ipsec`) | ipsec.connect, ipsec.verify, ipsec.required, ipsec.report, ipsec.cli, ipsec.live |
 | Later | Target authentication; unsolicited write data; task management | auth.mutual, sess.write_unsolicited, sess.tmf |
 
 ## Obligations
@@ -63,3 +64,9 @@ returned the section; "sections to be read" means the row's detail must be check
 | [open] | `slp.tcp`: SLP framed over TCP as well as UDP, the request reissued over TCP when a reply overflows; the caller owns the connection (M7) | RFC 4018 4.1; RFC 2608 6.1, 6.2 | (to be written) |
 | [open] | `slp.untrusted`: results are candidates only and never logged in to automatically, `auth-*` attributes never used, a negative cache of discovered endpoints that failed authentication (M7) | RFC 4018 6, 6.1; RFC 3723 2.5.3 | (to be written) |
 | [open] | `slp.cli`: `iscsikit-cli discover` can use SLP when built with the feature and asked, with `lankit` carrying the traffic (M7) | `PLAN.md` (SLP discovery); blocked: `lankit` is not built | (to be written) |
+| [open] | `ipsec.connect`: Windows only, feature `windows-ipsec`: the socket asks for IPsec with encryption guaranteed and cleartext not allowed before it connects, once per socket, with all `unsafe` in `iscsikit-ipsec-win` (M8) | Microsoft Learn `WSASetSocketSecurity`, `SOCKET_SECURITY_SETTINGS_IPSEC`; `PLAN.md` | (to be written) |
+| [open] | `ipsec.verify`: after connect the socket is queried and used only if both the secured and encrypted flags are present; a failed query or missing flag closes it (M8) | Microsoft Learn `WSAQuerySocketSecurity`, `SOCKET_SECURITY_QUERY_INFO` | (to be written) |
+| [open] | `ipsec.required`: when the option is on, discovery, normal and redirected connections all use it, and no failure falls back to an unprotected connection (M8) | RFC 7143 9.3.3; `PLAN.md` (design choice) | (to be written) |
+| [open] | `ipsec.report`: output says the operating system reports the connection secured and encrypted, claims no RFC 7143 IPsec conformance, and changes neither the CHAP secret minimum nor the handling of SLP `auth-*` attributes (M8) | RFC 7143 9.2.1, 9.3; RFC 7146; `PLAN.md` | (to be written) |
+| [open] | `ipsec.cli`: `iscsikit-cli` requires IPsec only when asked, and refuses the request on a build or system without it (M8) | `PLAN.md` (design choice) | (to be written) |
+| [open] | `ipsec.live`: the option is verified against a target and an IPsec policy the owner names and sets up (M8) | blocked: owner names the host and configures IPsec (D6) | (to be written) |

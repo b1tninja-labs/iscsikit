@@ -19,7 +19,7 @@ Rust, sans-I/O core, a separate `std` adapter and a CLI, following `rdpkit`, `dn
 ## What is deliberately not built
 
 - A target (server).
-- Error recovery above level 0, multiple connections per session, iSNS (RFC 4171), IPsec (RFC 7146).
+- Error recovery above level 0, multiple connections per session, iSNS (RFC 4171), an IPsec or IKE implementation (RFC 7146; an optional use of Windows IPsec is planned, below).
 - iSER and other RDMA transports; iSCSI boot.
 - Bidirectional commands. Unsolicited write data (immediate data or unsolicited Data-Out) and task management are later rows, not exclusions.
 - Mutual CHAP in the first milestone; it is a later row.
@@ -50,12 +50,41 @@ not hear it from the owner directly; `lankit`'s `PLAN.md` records the same decis
 - `iscsikit` holds the SLP messages, the iSCSI service URL and the user-agent state sans-I/O. `lankit` owns the sockets and timers and calls it. The
   library does not depend on `lankit`; the CLI may.
 - What SLP returns is a candidate, not a trusted target. The library never logs in to one on its own (design choice).
-- `iscsikit` does not implement IPsec, so it neither uses nor relies on the `auth-name`, `auth-addr`, `auth-cred` and `boot-list` attributes obtained by
+- `iscsikit` does not implement IPsec (the Windows option below covers only the iSCSI connection), so it neither uses nor relies on the `auth-name`, `auth-addr`, `auth-cred` and `boot-list` attributes obtained by
   SLPv2 (RFC 4018 6.1 paragraph 3 forbids using them without IPsec).
 - Open: whether a query may filter on `auth-name` (RFC 4018 5.2 shows such queries; 6.1 paragraph 3 forbids using the attribute without IPsec, and
   whether a filter is a use is not stated). The plan sends no `auth-*` predicate until decided.
 - Known gap: RFC 4018 6.1 and RFC 3723 expect IPsec for IP storage clients. This adds to the IPsec non-conformance the plan already has.
 - IPv6 SLP (RFC 3111) has not been read and is not planned yet.
+
+## Windows IPsec option (feature `windows-ipsec`)
+
+Relayed on 2026-12-27 by the planning session, which quotes the owner: "plan the Windows IPsec option in iscsikit". This session did not hear it from
+the owner directly. It approves plan text, not code, a push, network traffic or a change to any machine's IPsec settings. Names and layout below are
+proposals.
+
+- A feature `windows-ipsec` of `iscsikit-std`, off by default and Windows only, requires the operating system's IPsec on the iSCSI TCP connection and
+  checks it. `iscsikit` implements no IPsec or IKE of its own.
+- The calls are foreign functions, so they need `unsafe`. Proposed: a small member crate `iscsikit-ipsec-win` holds all of it behind a safe API, and
+  the other crates keep `unsafe_code = "forbid"` (the layout `vcikit` uses for its J2534 backend).
+- `std::net::TcpStream::connect` cannot be used: Windows takes the setting before `connect`, once per socket. That crate creates the socket, calls
+  `WSASetSocketSecurity` (protocol `SOCKET_SECURITY_PROTOCOL_IPSEC`, `SOCKET_SETTINGS_GUARANTEE_ENCRYPTION` set, `SOCKET_SETTINGS_ALLOW_INSECURE`
+  not set), connects, calls `WSAQuerySocketSecurity`, and hands the adapter a stream only when both the secured and the encrypted flags are present.
+- Required means required: any failure closes the connection and is reported. There is no retry without IPsec. It applies to every connection of the
+  run: discovery, normal and redirected.
+- The default Windows policy needs a credential already present (a certificate or domain membership, for example), and an administrator's IPsec policy
+  can override what the program asks for. `iscsikit` creates no policy, takes no user name or password for it, and changes no machine setting.
+- **No conformance claim.** The query result does not say which IKE version or algorithms were used, and the pages read do not say whether the socket
+  API uses tunnel or transport mode. RFC 7143 9.3 and RFC 7146 set requirements on both (IPsec v2 with ESP in tunnel mode is a MUST for an
+  implementation). The documented default policy lists 3DES and `DH_GROUP_2` proposals among others, while RFC 7146 dropped the 3DES requirement and
+  RFC 7143 9.3.3 says a group of at least 2048 bits SHOULD be offered in all proposals. So the option is reported as "the operating system says the
+  connection is secured and encrypted", never as RFC 7143 IPsec compliance.
+- Unchanged unless the owner says otherwise: the CHAP secret minimum (`auth.chap` aborts under 96 bits; RFC 7143 9.2.1 would allow a shorter secret
+  once IPsec encryption is verified, which this plan does not use), and SLP `auth-*` attributes stay unused. The option covers the iSCSI TCP
+  connection, not SLP traffic.
+- Open: whether to require a peer target name (`WSASetSocketPeerTargetName`, which Microsoft documents as preventing trusted man-in-the-middle
+  attacks) rather than accept any peer the policy authenticates; which privileges the calls need (the pages read are silent).
+- Not planned: the same option on Linux or other systems (no per-socket equivalent for unprivileged programs has been confirmed or looked for here).
 
 ## Owner decisions that touch this project
 

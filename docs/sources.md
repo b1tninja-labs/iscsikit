@@ -802,3 +802,20 @@ updates RFC 2165, updated by RFC 3224, one verified editorial erratum (eid 4290,
 - Unclear: the URL grammar in 4018 5.2 writes `iscsi-name = iscsi-char` with no repetition, though the text means a whole name. A port omitted from the
   URL has no default stated in what was read.
 
+## Read for the Windows IPsec option (2026-12-27)
+
+Microsoft Learn, read by a fetch subagent of this session (not by this session itself; `primarysource` `msdocs` has no page for these calls). Each page
+showed `updated_at` 2024-02-22.
+
+- `.../win32/api/ws2tcpip/nf-ws2tcpip-wsasetsocketsecurity`, `-wsaquerysocketsecurity`, `-wsasetsocketpeertargetname`.
+- `.../win32/api/mstcpip/ns-mstcpip-socket_security_settings`, `-socket_security_settings_ipsec`, `-socket_security_query_info`,
+  `ne-mstcpip-socket_security_protocol`.
+- Stated: the set call is once per socket and before connect (client); the query is usable after connect; flags for guaranteed encryption and for
+  allowing cleartext, the latter's absence meaning nothing is sent in clear; query flags for secured and encrypted; no IKE version or algorithm
+  fields; a default policy needs a credential; an administrative policy overrides the request; minimum Windows Vista and Server 2008; `Fwpuclnt.lib`.
+- Not stated in those pages: required privileges; tunnel or transport mode; the IKE version (AuthIP is called an enhanced IKE); the connect error when
+  negotiation fails.
+- Not read: the Secure Socket Extensions overview, `SOCKET_SECURITY_QUERY_TEMPLATE`, `SOCKET_PEER_TARGET_NAME`, any WFP page.
+
+RFCs through `primarysource`: RFC 7143 9 (requirement statements); RFC 7146 1 (text), 3 and 4 (requirement statements).
+
