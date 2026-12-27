@@ -35,7 +35,7 @@ not code, a push or a live connection.
 - The first write milestone (M6) sends only solicited data: it offers `ImmediateData=No` and `InitialR2T=Yes`, so every byte answers an R2T.
   This is the plan's choice of the smallest conforming path, not an RFC requirement.
 - A write whose outcome is unknown (timeout or lost connection) is reported as unknown and never reissued automatically (design choice).
-- On a command timeout in M6, if the session is to continue, the initiator sends a "close the connection" Logout, which RFC 7143 7.11 allows in place of task management.
+- On a command timeout in M6, if the session is to continue, the initiator sends a "close the connection" Logout, which RFC 7143 7.11 allows in place of task management. With one connection that logout ends the session, so a new login follows.
 - Write CDBs come from `scsikit`, whose plan was a read-only subset and which is blocked on T10 sources; durability (cache flush) is a SCSI matter
   for it too. `diskkit::ByteSource` is read-only, so writes go through `iscsikit`'s own API.
 - With writes, the digest decision (D7) protects data being changed, not only data being read.
@@ -48,3 +48,7 @@ D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by p
 name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
 used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
 in `docs/design-memo.md`. No decision was taken for the owner.
+
+**Observed 2026-12-27:** the repository has an `origin` on GitHub (`b1tninja-labs/iscsikit`), visibility public, last pushed 2026-12-21, with no licence
+file. This session did not create or push it. D4 (licence, visibility, remotes) is not recorded as decided.
+
