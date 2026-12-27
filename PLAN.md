@@ -10,8 +10,7 @@ A Rust workspace. `iscsikit` is the RFC 7143 PDU codec, text-key login negotiati
 
 ## Language
 
-Rust, sans-I/O core, a separate `std` adapter and a CLI, following `rdpkit`, `dnskit`, `pcapkit` and `diskkit`. This is a
-recommendation for the owner to confirm (decision D2); Python bindings are a later question.
+Rust, sans-I/O core, a separate `std` adapter and a CLI, following `rdpkit`, `dnskit`, `pcapkit` and `diskkit`. Decided (D2, below); Python bindings are a later question.
 
 ## Depends on
 
@@ -36,7 +35,7 @@ not code, a push or a live connection.
 - The first write milestone (M6) sends only solicited data: it offers `ImmediateData=No` and `InitialR2T=Yes`, so every byte answers an R2T.
   This is the plan's choice of the smallest conforming path, not an RFC requirement.
 - A write whose outcome is unknown (timeout or lost connection) is reported as unknown and never reissued automatically (design choice).
-- Command timeout in M6 is handled by closing the connection, which RFC 7143 7.11 allows in place of task management.
+- On a command timeout in M6, if the session is to continue, the initiator sends a "close the connection" Logout, which RFC 7143 7.11 allows in place of task management.
 - Write CDBs come from `scsikit`, whose plan was a read-only subset and which is blocked on T10 sources; durability (cache flush) is a SCSI matter
   for it too. `diskkit::ByteSource` is read-only, so writes go through `iscsikit`'s own API.
 - With writes, the digest decision (D7) protects data being changed, not only data being read.

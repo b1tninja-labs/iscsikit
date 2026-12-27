@@ -82,7 +82,7 @@ Facts the rows now rest on (all from the sections above; quote the text, not thi
   command (4.2.5.1); initiator tags are unique session-wide and the other fields of task PDUs must match the task's
   instantiation, else a protocol error (4.2.5.3); a read implicitly solicits all of its data and initiators SHOULD NOT
   scoreboard transferred data, since the target computes residuals (4.2.5.2). The unsolicited-data rules in 4.2.5.2 concern
-  writes and are out of scope under D5.
+  writes and are out of scope under D5 (superseded 2026-12-25: writes are planned).
 - Logout (11.14, 11.15): reason 0 close the session, 1 close the connection, 2 remove the connection for recovery; the
   response codes are 0 closed, 1 CID not found, 2 recovery unsupported, 3 cleanup failed. Async event 1 (logout request) and
   events 2 and 3 (drop notifications) are defined in 11.9.1.
@@ -691,7 +691,7 @@ against `rfc_read` before a row relies on any item.
 - 9.4 paragraphs 6, 8, 9 (confirmed by a second reader): an implementation of this key MUST provide an administrative way to disable sending the X#NodeArchitecture key, SHOULD provide a verbosity level,
   and MUST require administrator rights to display logged values; paragraph 10 adds a SHOULD to allow disabling disk logging and keeping logs for a fixed time.
 - 9.5 paragraph 1 (confirmed by a second reader): iSCSI applies no access control to SCSI operations, and the design inference is that a read-only initiator is read-only only because it never builds write or task-management PDUs.
-  This matches D5 in `AGENTS.md`.
+  This matched D5 in `AGENTS.md` at the time (superseded 2026-12-25: writes are planned).
 - 10: 10.1.1 paragraph 2 (corrected): the SHOULD is on a stable presentation of SCSI initiator ports, and conservative ISID reuse is only the suggested means; 10.1.2 paragraph 4 (corrected):
   rediscovery after an unexpected session end is lowercase "should", not RFC 2119; 10.6 paragraph 4 state-changing commands MUST be non-immediate (confirmed by a second reader). 10.3 (timeouts relate to the NOP round
   trip times a safety factor, SCSI timeouts exceed iSCSI ones) stays reported only. Only 10.2 and 10.4 were re-read by me.
@@ -778,4 +778,10 @@ and 4.2.3 in the normative view only (statements with requirement words), so the
 - With `ImmediateData=No` and `InitialR2T=Yes` no unsolicited data is sent (13.11 paragraph 6).
 - On a command timeout, an initiator that intends to continue the session MUST abort by task management or a "close the connection" logout (7.11 paragraph 2).
 - Not stated in what was read: a Target Transfer Tag value for unsolicited Data-Out. Read 11.7 in full before `sess.write_unsolicited`.
+
+## Review of the write rows (2026-12-27)
+
+Three subagents reviewed the write rows; I re-read 4.2.5.3, 6.3.5, 7.9, 11.14.1 and 11.17.1 for the fixes. The T10 gap above also blocks `sess.write`.
+The R2T statement above holds only for a command that sends data and an R2T within its bounds (4.2.5.2 paragraph 8). A Target Transfer Tag of 0xffffffff
+means none is supplied (11.7.4 paragraph 3), which answers the open note on unsolicited Data-Out, though 11.7 has not been read in full.
 
