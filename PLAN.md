@@ -122,7 +122,8 @@ refused login.
 and what LOGICAL UNIT RESET does (RFC 7143 refers to SAM). So a target built from M9 alone can log in and
 list targets but cannot present a disk. Bad sectors, not-ready, and a wrong or changing size are SCSI answers and wait with them.
 
-**Decided (owner, 2026-12-27, "Wait for T10"):** planning the fake disk itself waits for the T10 standards, and the USB documents are not used in their place. The target role above is not affected.
+**Decided (owner, 2026-12-27, "Wait for T10"):** planning the fake disk itself waits for the T10 standards, and the USB documents are not used in their place. The target role above is not affected. A separate `fakedisk` project (`../fakedisk/PLAN.md`,
+asked for by the owner later the same day) is a scope plan for the program around it; it plans no SCSI details.
 
 **Windows' initiator:** Microsoft Learn pages searched on 2026-12-27 state the default port 3260 and the choices none, one-way CHAP and mutual CHAP.
 None states which device types it accepts, which commands or VPD pages a target must answer, sector sizes, read-only behaviour or a CHAP secret
