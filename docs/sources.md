@@ -852,3 +852,7 @@ RFC 3723 2.5.1 paragraphs 12 to 15, RFC 7143 11.4.11, 13.24, 13.25. Taken from t
 RFC 7143 4.2.3.3, 6.3.1, 11.6.1, 11.12, RFC 1994 4.1, and the Microsoft Learn statements about the default policy's authentication methods (a reviewer
 fetched the pages directly). RFC 2608 6 paragraph 2 also requires a user agent to interpret SAAdverts.
 
+## Read for the `fakedisk` hooks (2026-12-27)
+
+RFC 7143 11.9.1 (event codes 1 to 3 and their parameters), 11.13.5 paragraphs 1 to 12 (a redirection carries `TargetAddress`), 11.19 (requirement
+statements), 13.9.
