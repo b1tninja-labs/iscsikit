@@ -1,0 +1,13 @@
+[package]
+name = "iscsikit"
+description = "Sans-I/O iSCSI (RFC 7143): PDU codec, text keys and a target connection"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+scsikit = { path = "../../../scsikit" }
+
+[lints]
+workspace = true

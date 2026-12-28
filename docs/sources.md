@@ -868,3 +868,21 @@ Through `primarysource`, RFC 7143 (`rfc_info`: PROPOSED STANDARD, current, errat
   the document). A missing response is foreseen when the session ends (11.4.3 paragraph 8) and for tasks dropped after an Async Message drop
   notification (11.9.1 paragraphs 8 and 14). Reading a permanent silence as non-conforming is this project's inference.
 - On its own timeout the initiator aborts by task management or a close-the-connection logout (7.11 paragraph 2), which the target still answers.
+
+## Read for the first target code (2026-12-27)
+
+Read with `rfc_read` for RFC 7143 (errata field on each page read: none): 4.2.2.1, 4.2.4, 4.2.5.2, 6 (6.1 to 6.4), 7.3, 7.7, 11.2,
+11.3, 11.4, 11.5, 11.6, 11.7, 11.10, 11.11, 11.12, 11.13, 11.14, 11.15, 11.17, 11.18, 11.19, 12.1 (first page), 13 (13.1 to 13.26) and
+Appendix C. Searched with `rfc_grep` only: 11.16 (SNACK), not read.
+
+The owner decided on 2026-12-27 to implement without buying the T10 standards (`PLAN.md`). The SCSI facts the code states:
+
+| Fact | Where it came from |
+|---|---|
+| CHECK CONDITION is 0x02, GOOD 0x00 | RFC 7143 11.4.2; `scsikit::device` |
+| Unexpected unsolicited data: sense key 0x0B, ASC 0x0C, ASCQ 0x0C | RFC 7143 11.4.7.2 |
+| Fixed-format sense data: byte 0 = 0x70, byte 2 key, byte 7 = 10, bytes 12 and 13 ASC and ASCQ, 18 bytes | Linux `drivers/scsi/scsi_common.c`, `scsi_set_sense_buffer` (WebFetch of `torvalds/linux` master, as summarised by the fetch tool). SPC not read |
+| Sense key DATA PROTECT is 0x07 | Linux `include/scsi/scsi_sense.h` (same way) |
+| ASC 0x27, ASCQ 0x00 (write protected), sent when a write is refused | Unverified: no source read |
+| Sense key 0x04 (hardware error), used only if a device returns CHECK CONDITION with no sense data | Unverified: no source read |
+| LOGICAL UNIT RESET is answered Function complete: no task is running and the device keeps no state a reset would clear | Design choice. SAM not read, so this is unverified; no Unit Attention is established |

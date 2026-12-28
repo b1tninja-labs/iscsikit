@@ -143,11 +143,19 @@ length. Only a live test can settle these, and that test is the owner's to run o
   machine is not established.
 - A listener reads input from untrusted peers: every length is bounded before use, as for the initiator.
 - **Gaps:** RFC 7143 requires a target to implement IPsec, which this plan does not (the Windows IPsec option is planned for the initiator only);
-  RFC 7143 13.1 requires CRC32C digests of every target, which this plan lacks until D7. Until SAM is read, LOGICAL UNIT RESET, which is mandatory, is refused.
+  RFC 7143 13.1 requires CRC32C digests of every target, which this plan lacks until D7. LOGICAL UNIT RESET answers Function complete without telling the device (the first slice completes each command before reading the
+  next; not checked against SAM).
 
 **Images.** Serving an image needs only its bytes, through a byte source the caller supplies (`diskkit::ByteSource` in the adapter). Presenting a
 directory or a `udfvol` or `iso9660` tree as a disk would need something to write a filesystem image, which nothing here is planned to do. An
 optical-drive device type needs the MMC standard, which is not available, so it is not planned.
+
+## Implement without the T10 standards
+
+Decided by the owner on 2026-12-27, told to the `iscsikit` session: "I guess let's implement without the primarysources for now I don't want to pay the money and
+we should be able to figure it out". Read here as: write the code now, without buying the T10 standards, working SCSI details out from free sources. It
+supersedes the "Wait for T10" decision wherever this repository records it, and approves code, not a push, a change to this machine or a connection to another
+host. Every SCSI number and layout is recorded in `docs/sources.md` with where it came from; what no source confirms is marked unverified.
 
 ## Owner decisions that touch this project
 
