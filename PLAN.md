@@ -135,12 +135,15 @@ requirements. The hooks can also make the target break RFC 7143: above all, a SC
 None states which device types it accepts, which commands or VPD pages a target must answer, sector sizes, read-only behaviour or a CHAP secret
 length. Only a live test can settle these, and that test is the owner's to run or authorise, since adding a target portal changes the machine.
 
+**Live test, 2026-12-28** (run by the owner): the initiator discovered, logged in to and read a `fakedisk` target on the same machine with no
+authentication; results in `scsikit` `docs/sources.md`, Observed from Windows. CHAP, digests, reconnection and long idle were not tried.
+
 **Terms.**
 
 - The library allows what the protocol uses; restrictions are the caller's to turn on. Login without authentication is offered only if configured.
 - Devices are read-only by default; accepting writes is enabled explicitly (decision D5).
-- `iscsikit-cli` listens only on an address the caller names; it has no default (design choice). Whether Windows connects to a target on the same
-  machine is not established.
+- `iscsikit-cli` listens only on an address the caller names; it has no default (design choice). Windows connects to a target on the same
+  machine (live test above).
 - A listener reads input from untrusted peers: every length is bounded before use, as for the initiator.
 - **Gaps:** RFC 7143 requires a target to implement IPsec, which this plan does not (the Windows IPsec option is planned for the initiator only);
   RFC 7143 13.1 requires CRC32C digests of every target, which this plan lacks until D7. LOGICAL UNIT RESET answers Function complete without telling the device (the first slice completes each command before reading the
