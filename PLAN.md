@@ -128,7 +128,8 @@ asked for by the owner later the same day) is a scope plan for the program aroun
 **What a program around the target needs** (asked for by `fakedisk`, `../fakedisk/PLAN.md`): observing every PDU, a fault decision per request,
 events the program starts, several targets changed at run time with caller-supplied policy and secrets, and running with no device (rows `tgt.observe`,
 `tgt.events`, `tgt.targets` and the extended `tgt.faults`, `tgt.device`, `tgt.listen`). These are design choices of this project, not protocol
-requirements.
+requirements. The hooks can also make the target break RFC 7143: above all, a SCSI command that is never answered while its session lasts (4.2.5.1; `tgt.device`,
+`tgt.faults`). The caller switches such a fault on; it is never a default. Command line, profiles, fault scripts, the control interface and the request log belong to the program.
 
 **Windows' initiator:** Microsoft Learn pages searched on 2026-12-27 state the default port 3260 and the choices none, one-way CHAP and mutual CHAP.
 None states which device types it accepts, which commands or VPD pages a target must answer, sector sizes, read-only behaviour or a CHAP secret

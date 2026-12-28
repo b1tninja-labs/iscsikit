@@ -856,3 +856,15 @@ fetched the pages directly). RFC 2608 6 paragraph 2 also requires a user agent t
 
 RFC 7143 11.9.1 (event codes 1 to 3 and their parameters), 11.13.5 paragraphs 1 to 12 (a redirection carries `TargetAddress`), 11.19 (requirement
 statements), 13.9.
+
+## Read to check the `fakedisk` rows (2026-12-27)
+
+Through `primarysource`, RFC 7143 (`rfc_info`: PROPOSED STANDARD, current, errata none as of 2026-10-29). Read with `rfc_read`: 4.2.2.1, 4.2.2.2,
+4.2.5.1, 4.2.6, 6.3 paragraphs 1 to 24, 7.1.4.1, 7.3, 7.11, 11.4.2, 11.4.3, 11.9.1, 11.13.5, 11.17.1, 11.19, 13.9, 13.15, 13.16, Appendix C.
+
+- 4.2.5.1 paragraph 1: the response to any request MUST be sent over the same connection. Paragraph 2: for a read the target MUST send the data, if any,
+  followed by the status on that connection; for a write it MUST return R2T, if any, and the status there. The sentences are about connection allegiance.
+- No sentence read permits a target to leave a SCSI command unanswered, and none gives a time limit (7.1.4.1 paragraph 12: timeout values are outside
+  the document). A missing response is foreseen when the session ends (11.4.3 paragraph 8) and for tasks dropped after an Async Message drop
+  notification (11.9.1 paragraphs 8 and 14). Reading a permanent silence as non-conforming is this project's inference.
+- On its own timeout the initiator aborts by task management or a close-the-connection logout (7.11 paragraph 2), which the target still answers.
